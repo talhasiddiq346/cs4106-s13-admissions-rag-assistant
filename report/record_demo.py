@@ -32,8 +32,12 @@ CAPTION_JS = """(text) => {
 }"""
 
 
+SHOW_CAPTIONS = False   # on-screen subtitles off; the pauses are kept so each step stays visible
+
+
 def caption(page, text, hold_ms=0):
-    page.evaluate(CAPTION_JS, text)
+    if SHOW_CAPTIONS:
+        page.evaluate(CAPTION_JS, text)
     if hold_ms:
         page.wait_for_timeout(hold_ms)
 
@@ -81,6 +85,8 @@ def run():
         page.get_by_text("CUT Admissions AI Assistant").first.wait_for(timeout=60_000)
         page.wait_for_timeout(1500)
         caption(page, "Local Multilingual RAG-Based Multi-Agent Admissions AI Assistant", 4000)
+        caption(page, "CS4106 · Session 13 · Talha Siddiq (b04-0923-000038) & "
+                      "Ajwad Muhammad Waseem (b04-0923-000004)", 5000)
         caption(page, "Runs fully offline: Ollama (qwen2.5:3b + nomic-embed-text), Qdrant vector DB, Streamlit UI", 4500)
         caption(page, "Sidebar: local models, knowledge base status (8 documents, 54 chunks), example questions", 4500)
 

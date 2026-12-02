@@ -50,6 +50,10 @@ def get_coordinator() -> Coordinator:
 
 # ---------------- sidebar ----------------
 with st.sidebar:
+    st.markdown("#### 👥 Group members")
+    for name, sid in config.TEAM:
+        st.markdown(f"**{name}**  \n`{sid}`")
+    st.divider()
     st.header("⚙️ Settings")
     models = llm.list_models()
     if not models:
@@ -128,6 +132,8 @@ tab_chat, tab_staff = st.tabs(["🎓 Ask Admissions", "🧑‍💼 Staff review 
 
 with tab_chat:
     st.title("CUT Admissions AI Assistant")
+    st.markdown(f"**{config.PROJECT}** &nbsp;·&nbsp; Developed by "
+                + " &nbsp;&&nbsp; ".join(f"**{n}** ({sid})" for n, sid in config.TEAM))
     st.caption("Ask in **English**, **اردو** or **Roman Urdu**. Answers come only from the official "
                "admissions documents and run fully on this computer through Ollama. "
                "_Crescent University of Technology is a fictional institution used as sample data._")

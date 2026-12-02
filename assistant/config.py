@@ -2,6 +2,11 @@
 import os
 from pathlib import Path
 
+# --- Project ------------------------------------------------------------------
+PROJECT = "CS4106 · Session 13 Class Activity"
+TEAM = [("Talha Siddiq", "b04-0923-000038"),
+        ("Ajwad Muhammad Waseem", "b04-0923-000004")]
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 KB_DIR = Path(os.getenv("KB_DIR", BASE_DIR / "knowledge_base"))
 STORE_DIR = Path(os.getenv("STORE_DIR", BASE_DIR / "data" / "vector_store"))

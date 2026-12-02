@@ -221,9 +221,9 @@ def diagram() -> str:
 SUBMISSION = {
     "course": "CS4106",
     "group": "",                            # group number if assigned, e.g. "G04"
-    "leader_id": "b04-0923-000039",         # group leader's Student ID
+    "leader_id": "b04-0923-000038",         # group leader's Student ID
     "leader_name": "TalhaSiddiq",           # used in the file name
-    "members": [("Talha Siddiq", "b04-0923-000039"),   # (name, Student ID); leader first
+    "members": [("Talha Siddiq", "b04-0923-000038"),   # (name, Student ID); leader first
                 ("Ajwad Muhammad Waseem", "b04-0923-000004")],
     "demo_url": "",                         # screen-recorded demo link (item 7)
     "ai_declaration": "",                   # responsible-AI declaration text (item 10)
@@ -612,11 +612,11 @@ coordination can be combined into a practical, reliable and low-cost admissions 
 
     # ================================================================ 6 demo link
     demo = (f'<a href="{html.escape(sub["demo_url"])}">{html.escape(sub["demo_url"])}</a>'
-            if sub["demo_url"] else "<i>[demo video link to be added]</i>")
+            if sub["demo_url"] else "")
     P.append(f"""
 <h2 class="pb">6. Demonstration Link</h2>
-<p>Screen-recorded demonstration of the running system (3–5 minutes):</p>
-<p style="font-size:12pt">{demo}</p>""")
+<p>Screen-recorded demonstration of the running system (3–5 minutes).</p>
+<p style="font-size:12pt">Demo video link: {demo}</p>""")
 
     # ================================================================ 7 source code
     P.append(f"""

@@ -1,5 +1,12 @@
 # CUT Admissions AI Assistant
 
+**CS4106 · Session 13 Class Activity**
+
+| Group member | Student ID |
+|---|---|
+| Talha Siddiq (group leader) | b04-0923-000038 |
+| Ajwad Muhammad Waseem | b04-0923-000004 |
+
 A locally hosted, multilingual (English · اردو · Roman Urdu), RAG-based multi-agent assistant that
 answers university admissions questions from official admissions documents. Everything runs on
 your own computer through [Ollama](https://ollama.com): no paid or cloud LLM APIs.
