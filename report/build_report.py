@@ -63,7 +63,7 @@ pre { font-family: Menlo, monospace; font-size: 8.3pt; background: #f3f6f9; bord
 .kpi .v { font-size: 16pt; font-weight: 700; color: #1d3f5e; }
 .kpi .l { font-size: 8.3pt; color: #52606d; line-height: 1.3; }
 figure { margin: 3mm 0 5mm; text-align: center; page-break-inside: avoid; }
-figure img { max-width: 100%; max-height: 150mm; border: 1px solid #cbd5e1; border-radius: 3px; }
+figure img { max-width: 100%; max-height: 215mm; border: 1px solid #cbd5e1; border-radius: 3px; }
 figcaption { font-size: 8.8pt; color: #52606d; margin-top: 1.5mm; font-style: italic; }
 .qa { border: 1px solid #d5dde5; border-radius: 3px; margin: 0 0 3.5mm; page-break-inside: avoid; }
 .qa .head { background: #eef3f8; padding: 1.6mm 2.5mm; font-size: 8.8pt; color: #334e68; }
@@ -182,9 +182,10 @@ def diagram() -> str:
         s.append(f'<line x1="{x + 61}" y1="396" x2="{x + 61}" y2="418" stroke="#4a5568" stroke-width="1.6"/>')
     s.append(f'<line x1="{xs[0] + 61}" y1="418" x2="{xs[-1] + 61}" y2="418" stroke="#4a5568" stroke-width="1.6"/>')
     s.append(arrow(cx, 418, cx, 438))
-    s.append('<text x="20" y="455" font-size="10.5" font-weight="700" fill="#6b46c1">SPECIALIST AGENTS</text>')
-    s.append('<text x="20" y="470" font-size="9.5" fill="#4a5568">The coordinator routes each</text>')
-    s.append('<text x="20" y="483" font-size="9.5" fill="#4a5568">query to one or two agents.</text>')
+    s.append('<text x="20" y="452" font-size="10" font-weight="700" fill="#6b46c1">SPECIALIST</text>')
+    s.append('<text x="20" y="465" font-size="10" font-weight="700" fill="#6b46c1">AGENTS</text>')
+    s.append('<text x="20" y="480" font-size="9" fill="#4a5568">routed by the</text>')
+    s.append('<text x="20" y="492" font-size="9" fill="#4a5568">coordinator</text>')
     lower = [(440, "RAG Retrieval Engine", "Qdrant dense + BM25 • RRF fusion • reranking", green, green_s),
              (520, "Relevant Context &amp; Document Chunks", "top-4 chunks with source + section", blue, blue_s),
              (600, "Ollama Local LLM", "qwen2.5:3b • grounded answer with [n] citations", blue, blue_s),
@@ -209,8 +210,8 @@ def diagram() -> str:
              'fill="none" marker-end="url(#ah-2f855a)"/>')
     s.append('<path d="M520,712 C580,712 590,745 636,745" stroke="#c53030" stroke-width="1.6" '
              'fill="none" marker-end="url(#ah-c53030)"/>')
-    s.append('<text x="560" y="688" font-size="9.5" fill="#2f855a">passed</text>')
-    s.append('<text x="548" y="740" font-size="9.5" fill="#c53030">failed / not found</text>')
+    s.append('<text x="532" y="664" font-size="9.5" font-weight="700" fill="#2f855a">passed</text>')
+    s.append('<text x="528" y="772" font-size="9.5" font-weight="700" fill="#c53030">failed / not found</text>')
     s.append("</svg>")
     return "".join(s)
 
@@ -292,6 +293,9 @@ def hallucination_note(r: dict) -> str:
         notes.append("None – every figure appears in the cited sources")
     if r["translation_missing_numbers"]:
         notes.append("translation dropped " + ", ".join(r["translation_missing_numbers"]))
+    if r["language"] == "roman_ur" and not r["output_language_ok"] and r["answer"] == r["answer_en"]:
+        notes.append("Roman Urdu translation drifted into Urdu script twice, so the validated "
+                     "English answer was shown instead")
     if r["fact_accuracy"] is not None and r["fact_accuracy"] < 1:
         notes.append("incomplete rather than invented")
     return "; ".join(notes)
@@ -346,7 +350,7 @@ def build_html(data: dict) -> str:
 
     # ================================================================ 1 technical report
     P.append(f"""
-<h2 class="pb">1. Technical Report</h2>
+<h2>1. Technical Report</h2>
 <h3>1.1 System overview</h3>
 <p>Prospective students ask an admissions office the same kinds of questions again and again:
 eligibility, fees, scholarships, admission tests and deadlines. Many prefer to ask in Urdu or
@@ -361,7 +365,7 @@ retrieves the relevant document excerpts and asks a local language model to answ
 them, a validation step checks the answer against the sources, and the answer is returned in the
 student's language with its sources. Questions the documents cannot answer are passed to
 admissions staff instead of being guessed.</p>
-<h3>1.2 Architecture</h3>
+<h3 class="pb">1.2 Architecture</h3>
 <p>The system has two parts. The <b>offline knowledge ingestion</b> pipeline turns official
 documents into searchable chunks in a vector database. The <b>online query and response flow</b>
 takes a question through language detection, the coordinator, specialist agents, retrieval,
@@ -524,7 +528,7 @@ Roman Urdu.</p>""")
         q = (f'<div class="urdu">{html.escape(r["question"])}</div>' if r["language"] == "ur"
              else html.escape(r["question"]))
         ans = lang_div(r["answer"], r["language"])
-        if r["language"] != "en" and r["status"] == "answered":
+        if r["language"] != "en" and r["status"] == "answered" and r["answer"] != r["answer_en"]:
             ans += f'<div class="en-sm"><b>English (validated):</b> {esc(r["answer_en"])}</div>'
         src = ("<span class='ok'>Yes</span><br>" + "<br>".join(f"<code>{d}</code>" for d in docs_cited)
                if docs_cited else ("–" if r["status"] != "answered" else "<span class='bad'>No</span>"))
@@ -683,13 +687,14 @@ university's documents without changing the code.</p>
             "<i>[To be completed by the group: confirm that the work is your own and declare any AI "
             "assistance used.]</i>")
     P.append(f"""
-<h2>9. Responsible-AI Declaration</h2>
+<h2 class="pb">9. Responsible-AI Declaration</h2>
 <p>{decl}</p>
 <p style="margin-top:8mm">Signed: ________________________ &nbsp;&nbsp; Date: ______________</p>""")
 
     # ================================================================ appendix A
     P.append('<h2 class="pb">Appendix A. Source Code Listing</h2>'
-             f"<p>Core source files of the system. The same code is available at {REPO_URL}.</p>")
+             f'<p style="text-align:left">Core source files of the system. The same code is '
+             f'available at <a href="{REPO_URL}">{REPO_URL}</a>.</p>')
     for f in CODE_FILES:
         code = (ROOT / f).read_text(encoding="utf-8")
         P.append(f'<h3 class="code-title">{f}</h3><pre class="code">{html.escape(code)}</pre>')

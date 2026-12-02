@@ -11,3 +11,5 @@ eval/run.log
 report/*.html
 report/*.pdf
 eval/recheck*.log
+report/demo/
+report/screenshots.log

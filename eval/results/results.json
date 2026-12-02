@@ -1,6 +1,6 @@
 {
   "summary": {
-    "cases": 2,
+    "cases": 25,
     "chat_model": "qwen2.5:3b",
     "translate_model": "qwen2.5:3b",
     "embed_model": "nomic-embed-text",
@@ -9,22 +9,1270 @@
     "routing_accuracy": "100%",
     "retrieval_hit_at_k": "100%",
     "retrieval_mrr": "1.00",
-    "retrieval_precision_at_k": "100%",
-    "answer_fact_accuracy": "100%",
+    "retrieval_precision_at_k": "77%",
+    "answer_fact_accuracy": "90%",
     "behaviour_accuracy": "100%",
     "hallucinated_answers_on_refusal_cases": 0,
     "drafts_blocked_by_validator": 0,
     "unsupported_numbers_in_shown_answers": 0,
-    "output_language_match": "50%",
-    "output_language_match_non_english": "50%",
-    "translations_dropping_numbers": 1,
-    "avg_latency_s": 54.3,
+    "output_language_match": "96%",
+    "output_language_match_non_english": "92%",
+    "translations_dropping_numbers": 0,
+    "avg_latency_s": 39.9,
     "avg_latency_by_language_s": {
-      "ur": 51.9,
-      "roman_ur": 56.8
+      "en": 33.0,
+      "ur": 50.0,
+      "roman_ur": 44.7
     }
   },
   "results": [
+    {
+      "id": "EN-01",
+      "language": "en",
+      "question": "What is the tuition fee for BS Computer Science?",
+      "detected_language": "en",
+      "english_query": "What is the tuition fee for BS Computer Science?",
+      "agents": [
+        "fees_scholarships"
+      ],
+      "route_method": "keywords",
+      "status": "answered",
+      "language_ok": true,
+      "routing_ok": true,
+      "behaviour_ok": true,
+      "retrieval": {
+        "hit": true,
+        "rr": 1.0,
+        "precision": 0.5
+      },
+      "facts_expected": [
+        "145000"
+      ],
+      "facts_found": [
+        "145000"
+      ],
+      "fact_accuracy": 1.0,
+      "hallucinated_answer": false,
+      "validator_blocked": false,
+      "validation_issues": [],
+      "unsupported_numbers_shown": [],
+      "output_language_ok": true,
+      "translation_missing_numbers": [],
+      "answer": "The tuition fee for BS Computer Science is PKR 145,000 per semester [1].",
+      "answer_en": "The tuition fee for BS Computer Science is PKR 145,000 per semester [1].",
+      "cited_sources": [
+        {
+          "number": 1,
+          "source": "03_fee_structure.md",
+          "section": "Undergraduate Tuition Fee per Semester"
+        }
+      ],
+      "retrieved": [
+        {
+          "agent": "fees_scholarships",
+          "rank": 1,
+          "source": "03_fee_structure.md",
+          "section": "Undergraduate Tuition Fee per Semester",
+          "similarity": 0.86
+        },
+        {
+          "agent": "fees_scholarships",
+          "rank": 2,
+          "source": "03_fee_structure.md",
+          "section": "Graduate Tuition Fee per Semester",
+          "similarity": 0.775
+        },
+        {
+          "agent": "fees_scholarships",
+          "rank": 3,
+          "source": "01_undergraduate_prospectus.md",
+          "section": "Eligibility Criteria for BS Computing Programs",
+          "similarity": 0.68
+        },
+        {
+          "agent": "fees_scholarships",
+          "rank": 4,
+          "source": "01_undergraduate_prospectus.md",
+          "section": "Undergraduate Programs Offered",
+          "similarity": 0.663
+        }
+      ],
+      "timings": {
+        "routing": 0.0,
+        "embedding": 0.07,
+        "agents": 31.98,
+        "total": 32.05
+      }
+    },
+    {
+      "id": "EN-02",
+      "language": "en",
+      "question": "What are the eligibility requirements for the PhD program?",
+      "detected_language": "en",
+      "english_query": "What are the eligibility requirements for the PhD program?",
+      "agents": [
+        "graduate"
+      ],
+      "route_method": "keywords",
+      "status": "answered",
+      "language_ok": true,
+      "routing_ok": true,
+      "behaviour_ok": true,
+      "retrieval": {
+        "hit": true,
+        "rr": 1.0,
+        "precision": 1.0
+      },
+      "facts_expected": [
+        "3.00",
+        "60%"
+      ],
+      "facts_found": [
+        "3.00",
+        "60%"
+      ],
+      "fact_accuracy": 1.0,
+      "hallucinated_answer": false,
+      "validator_blocked": false,
+      "validation_issues": [],
+      "unsupported_numbers_shown": [],
+      "output_language_ok": true,
+      "translation_missing_numbers": [],
+      "answer": "- 18 years of education in a relevant discipline with a minimum CGPA of 3.00 out of 4.00 [1].\n- GRE Subject test or HEC GAT-Subject score of at least 60% is required [1].\n- A research proposal of 3 to 5 pages is needed [1].",
+      "answer_en": "- 18 years of education in a relevant discipline with a minimum CGPA of 3.00 out of 4.00 [1].\n- GRE Subject test or HEC GAT-Subject score of at least 60% is required [1].\n- A research proposal of 3 to 5 pages is needed [1].",
+      "cited_sources": [
+        {
+          "number": 1,
+          "source": "02_graduate_prospectus.md",
+          "section": "PhD Eligibility Criteria"
+        }
+      ],
+      "retrieved": [
+        {
+          "agent": "graduate",
+          "rank": 1,
+          "source": "02_graduate_prospectus.md",
+          "section": "PhD Eligibility Criteria",
+          "similarity": 0.873
+        },
+        {
+          "agent": "graduate",
+          "rank": 2,
+          "source": "02_graduate_prospectus.md",
+          "section": "Required Documents for Graduate Admission",
+          "similarity": 0.787
+        },
+        {
+          "agent": "graduate",
+          "rank": 3,
+          "source": "02_graduate_prospectus.md",
+          "section": "MS Eligibility Criteria",
+          "similarity": 0.781
+        },
+        {
+          "agent": "graduate",
+          "rank": 4,
+          "source": "02_graduate_prospectus.md",
+          "section": "MBA Eligibility Criteria",
+          "similarity": 0.765
+        }
+      ],
+      "timings": {
+        "routing": 0.0,
+        "embedding": 0.05,
+        "agents": 31.76,
+        "total": 31.82
+      }
+    },
+    {
+      "id": "EN-03",
+      "language": "en",
+      "question": "How many questions are in the CUT-AT and is there negative marking?",
+      "detected_language": "en",
+      "english_query": "How many questions are in the CUT-AT and is there negative marking?",
+      "agents": [
+        "admission_tests"
+      ],
+      "route_method": "keywords",
+      "status": "answered",
+      "language_ok": true,
+      "routing_ok": true,
+      "behaviour_ok": true,
+      "retrieval": {
+        "hit": true,
+        "rr": 1.0,
+        "precision": 1.0
+      },
+      "facts_expected": [
+        "100",
+        "no negative marking"
+      ],
+      "facts_found": [
+        "100",
+        "no negative marking"
+      ],
+      "fact_accuracy": 1.0,
+      "hallucinated_answer": false,
+      "validator_blocked": false,
+      "validation_issues": [],
+      "unsupported_numbers_shown": [],
+      "output_language_ok": true,
+      "translation_missing_numbers": [],
+      "answer": "- The CUT-AT contains 100 multiple-choice questions [1].\n- There is no negative marking [1].",
+      "answer_en": "- The CUT-AT contains 100 multiple-choice questions [1].\n- There is no negative marking [1].",
+      "cited_sources": [
+        {
+          "number": 1,
+          "source": "05_admission_test_guidelines.md",
+          "section": "About the CUT-AT"
+        }
+      ],
+      "retrieved": [
+        {
+          "agent": "admission_tests",
+          "rank": 1,
+          "source": "05_admission_test_guidelines.md",
+          "section": "About the CUT-AT",
+          "similarity": 0.782
+        },
+        {
+          "agent": "admission_tests",
+          "rank": 2,
+          "source": "05_admission_test_guidelines.md",
+          "section": "Test Pattern for BBA",
+          "similarity": 0.731
+        },
+        {
+          "agent": "admission_tests",
+          "rank": 3,
+          "source": "05_admission_test_guidelines.md",
+          "section": "Passing Marks",
+          "similarity": 0.737
+        },
+        {
+          "agent": "admission_tests",
+          "rank": 4,
+          "source": "05_admission_test_guidelines.md",
+          "section": "Test Pattern for Computing and Engineering Programs",
+          "similarity": 0.711
+        }
+      ],
+      "timings": {
+        "routing": 0.0,
+        "embedding": 0.06,
+        "agents": 23.9,
+        "total": 23.96
+      }
+    },
+    {
+      "id": "EN-04",
+      "language": "en",
+      "question": "Can I get a refund if I withdraw on the 10th day of classes?",
+      "detected_language": "en",
+      "english_query": "Can I get a refund if I withdraw on the 10th day of classes?",
+      "agents": [
+        "fees_scholarships"
+      ],
+      "route_method": "keywords",
+      "status": "answered",
+      "language_ok": true,
+      "routing_ok": true,
+      "behaviour_ok": true,
+      "retrieval": {
+        "hit": true,
+        "rr": 1.0,
+        "precision": 0.5
+      },
+      "facts_expected": [
+        "50%"
+      ],
+      "facts_found": [],
+      "fact_accuracy": 0.0,
+      "hallucinated_answer": false,
+      "validator_blocked": false,
+      "validation_issues": [],
+      "unsupported_numbers_shown": [],
+      "output_language_ok": true,
+      "translation_missing_numbers": [],
+      "answer": "The minimum withdrawal period to qualify for a full refund is up to the 7th day of classes [1]. Withdrawal after the 15th day results in no tuition fee refund.",
+      "answer_en": "The minimum withdrawal period to qualify for a full refund is up to the 7th day of classes [1]. Withdrawal after the 15th day results in no tuition fee refund.",
+      "cited_sources": [
+        {
+          "number": 1,
+          "source": "03_fee_structure.md",
+          "section": "Fee Refund Policy"
+        }
+      ],
+      "retrieved": [
+        {
+          "agent": "fees_scholarships",
+          "rank": 1,
+          "source": "03_fee_structure.md",
+          "section": "Fee Refund Policy",
+          "similarity": 0.697
+        },
+        {
+          "agent": "fees_scholarships",
+          "rank": 2,
+          "source": "03_fee_structure.md",
+          "section": "Late Payment Fine",
+          "similarity": 0.608
+        },
+        {
+          "agent": "fees_scholarships",
+          "rank": 3,
+          "source": "08_admission_policies.pdf",
+          "section": "Deferment of Admission",
+          "similarity": 0.612
+        },
+        {
+          "agent": "fees_scholarships",
+          "rank": 4,
+          "source": "04_scholarships_financial_aid.md",
+          "section": "Merit Scholarship (Undergraduate)",
+          "similarity": 0.585
+        }
+      ],
+      "timings": {
+        "routing": 0.0,
+        "embedding": 0.05,
+        "agents": 27.63,
+        "total": 27.69
+      }
+    },
+    {
+      "id": "EN-05",
+      "language": "en",
+      "question": "What is the last date to apply for undergraduate programs?",
+      "detected_language": "en",
+      "english_query": "What is the last date to apply for undergraduate programs?",
+      "agents": [
+        "general"
+      ],
+      "route_method": "keywords",
+      "status": "answered",
+      "language_ok": true,
+      "routing_ok": true,
+      "behaviour_ok": true,
+      "retrieval": {
+        "hit": true,
+        "rr": 1.0,
+        "precision": 1.0
+      },
+      "facts_expected": [
+        "july 5"
+      ],
+      "facts_found": [
+        "july 5"
+      ],
+      "fact_accuracy": 1.0,
+      "hallucinated_answer": false,
+      "validator_blocked": false,
+      "validation_issues": [],
+      "unsupported_numbers_shown": [],
+      "output_language_ok": true,
+      "translation_missing_numbers": [],
+      "answer": "Last date to apply for undergraduate programs: July 5, 2027 [2]",
+      "answer_en": "Last date to apply for undergraduate programs: July 5, 2027 [2]",
+      "cited_sources": [
+        {
+          "number": 2,
+          "source": "06_academic_calendar.md",
+          "section": "Undergraduate Admissions Schedule (Fall 2027)"
+        }
+      ],
+      "retrieved": [
+        {
+          "agent": "general",
+          "rank": 1,
+          "source": "06_academic_calendar.md",
+          "section": "Graduate Admissions Schedule (Fall 2027)",
+          "similarity": 0.79
+        },
+        {
+          "agent": "general",
+          "rank": 2,
+          "source": "06_academic_calendar.md",
+          "section": "Undergraduate Admissions Schedule (Fall 2027)",
+          "similarity": 0.796
+        },
+        {
+          "agent": "general",
+          "rank": 3,
+          "source": "06_academic_calendar.md",
+          "section": "Fall 2027 Semester Calendar",
+          "similarity": 0.742
+        },
+        {
+          "agent": "general",
+          "rank": 4,
+          "source": "06_academic_calendar.md",
+          "section": "Spring 2028 Semester",
+          "similarity": 0.754
+        }
+      ],
+      "timings": {
+        "routing": 0.0,
+        "embedding": 0.05,
+        "agents": 29.93,
+        "total": 29.98
+      }
+    },
+    {
+      "id": "EN-06",
+      "language": "en",
+      "question": "Am I eligible for BS Computer Science with FSc Pre-Medical?",
+      "detected_language": "en",
+      "english_query": "Am I eligible for BS Computer Science with FSc Pre-Medical?",
+      "agents": [
+        "undergraduate"
+      ],
+      "route_method": "keywords",
+      "status": "answered",
+      "language_ok": true,
+      "routing_ok": true,
+      "behaviour_ok": true,
+      "retrieval": {
+        "hit": true,
+        "rr": 1.0,
+        "precision": 0.75
+      },
+      "facts_expected": [
+        "deficiency"
+      ],
+      "facts_found": [],
+      "fact_accuracy": 0.0,
+      "hallucinated_answer": false,
+      "validator_blocked": false,
+      "validation_issues": [],
+      "unsupported_numbers_shown": [],
+      "output_language_ok": true,
+      "translation_missing_numbers": [],
+      "answer": "- Yes, you are eligible for BS Computer Science [1] as an FSc Pre-Medical student with at least 60% marks.",
+      "answer_en": "- Yes, you are eligible for BS Computer Science [1] as an FSc Pre-Medical student with at least 60% marks.",
+      "cited_sources": [
+        {
+          "number": 1,
+          "source": "01_undergraduate_prospectus.md",
+          "section": "Eligibility Criteria for BS Computing Programs"
+        }
+      ],
+      "retrieved": [
+        {
+          "agent": "undergraduate",
+          "rank": 1,
+          "source": "01_undergraduate_prospectus.md",
+          "section": "Eligibility Criteria for BS Computing Programs",
+          "similarity": 0.824
+        },
+        {
+          "agent": "undergraduate",
+          "rank": 2,
+          "source": "01_undergraduate_prospectus.md",
+          "section": "Eligibility Criteria for BS Electrical Engineering",
+          "similarity": 0.734
+        },
+        {
+          "agent": "undergraduate",
+          "rank": 3,
+          "source": "05_admission_test_guidelines.md",
+          "section": "Test Pattern for Computing and Engineering Programs",
+          "similarity": 0.683
+        },
+        {
+          "agent": "undergraduate",
+          "rank": 4,
+          "source": "01_undergraduate_prospectus.md",
+          "section": "Undergraduate Programs Offered",
+          "similarity": 0.637
+        }
+      ],
+      "timings": {
+        "routing": 0.0,
+        "embedding": 0.05,
+        "agents": 29.96,
+        "total": 30.02
+      }
+    },
+    {
+      "id": "EN-07",
+      "language": "en",
+      "question": "How is the undergraduate merit calculated?",
+      "detected_language": "en",
+      "english_query": "How is the undergraduate merit calculated?",
+      "agents": [
+        "undergraduate"
+      ],
+      "route_method": "llm",
+      "status": "answered",
+      "language_ok": true,
+      "routing_ok": true,
+      "behaviour_ok": true,
+      "retrieval": {
+        "hit": true,
+        "rr": 1.0,
+        "precision": 0.5
+      },
+      "facts_expected": [
+        "50%",
+        "40%",
+        "10%"
+      ],
+      "facts_found": [
+        "50%",
+        "40%",
+        "10%"
+      ],
+      "fact_accuracy": 1.0,
+      "hallucinated_answer": false,
+      "validator_blocked": false,
+      "validation_issues": [],
+      "unsupported_numbers_shown": [],
+      "output_language_ok": true,
+      "translation_missing_numbers": [],
+      "answer": "The aggregate merit score for all undergraduate programs is calculated as:\n\n- CUT-AT: 50%\n- IBCC equivalent marks from Intermediate / A-Level: 40%\n- IBCC equivalent marks from Matric / O-Level: 10% [1]",
+      "answer_en": "The aggregate merit score for all undergraduate programs is calculated as:\n\n- CUT-AT: 50%\n- IBCC equivalent marks from Intermediate / A-Level: 40%\n- IBCC equivalent marks from Matric / O-Level: 10% [1]",
+      "cited_sources": [
+        {
+          "number": 1,
+          "source": "01_undergraduate_prospectus.md",
+          "section": "Undergraduate Merit Formula"
+        }
+      ],
+      "retrieved": [
+        {
+          "agent": "undergraduate",
+          "rank": 1,
+          "source": "01_undergraduate_prospectus.md",
+          "section": "Undergraduate Merit Formula",
+          "similarity": 0.851
+        },
+        {
+          "agent": "undergraduate",
+          "rank": 2,
+          "source": "02_graduate_prospectus.md",
+          "section": "Graduate Merit Formula",
+          "similarity": 0.778
+        },
+        {
+          "agent": "undergraduate",
+          "rank": 3,
+          "source": "04_scholarships_financial_aid.md",
+          "section": "Merit Scholarship (Undergraduate)",
+          "similarity": 0.762
+        },
+        {
+          "agent": "undergraduate",
+          "rank": 4,
+          "source": "01_undergraduate_prospectus.md",
+          "section": "Program Preferences",
+          "similarity": 0.687
+        }
+      ],
+      "timings": {
+        "routing": 16.25,
+        "embedding": 0.05,
+        "agents": 27.72,
+        "total": 44.02
+      }
+    },
+    {
+      "id": "EN-08",
+      "language": "en",
+      "question": "Who can get need-based financial aid and how much does it cover?",
+      "detected_language": "en",
+      "english_query": "Who can get need-based financial aid and how much does it cover?",
+      "agents": [
+        "fees_scholarships"
+      ],
+      "route_method": "keywords",
+      "status": "answered",
+      "language_ok": true,
+      "routing_ok": true,
+      "behaviour_ok": true,
+      "retrieval": {
+        "hit": true,
+        "rr": 1.0,
+        "precision": 1.0
+      },
+      "facts_expected": [
+        "150000",
+        "75%"
+      ],
+      "facts_found": [
+        "150000",
+        "75%"
+      ],
+      "fact_accuracy": 1.0,
+      "hallucinated_answer": false,
+      "validator_blocked": false,
+      "validation_issues": [],
+      "unsupported_numbers_shown": [],
+      "output_language_ok": true,
+      "translation_missing_numbers": [],
+      "answer": "Students whose total family monthly income is below PKR 150,000 can receive need-based financial aid, which covers 25% to 75% of the tuition fee [1].",
+      "answer_en": "Students whose total family monthly income is below PKR 150,000 can receive need-based financial aid, which covers 25% to 75% of the tuition fee [1].",
+      "cited_sources": [
+        {
+          "number": 1,
+          "source": "04_scholarships_financial_aid.md",
+          "section": "Need-Based Financial Aid"
+        }
+      ],
+      "retrieved": [
+        {
+          "agent": "fees_scholarships",
+          "rank": 1,
+          "source": "04_scholarships_financial_aid.md",
+          "section": "Need-Based Financial Aid",
+          "similarity": 0.796
+        },
+        {
+          "agent": "fees_scholarships",
+          "rank": 2,
+          "source": "04_scholarships_financial_aid.md",
+          "section": "External Scholarships",
+          "similarity": 0.699
+        },
+        {
+          "agent": "fees_scholarships",
+          "rank": 3,
+          "source": "04_scholarships_financial_aid.md",
+          "section": "Merit Scholarship (Undergraduate)",
+          "similarity": 0.685
+        },
+        {
+          "agent": "fees_scholarships",
+          "rank": 4,
+          "source": "04_scholarships_financial_aid.md",
+          "section": "Sports and Sibling Concessions",
+          "similarity": 0.676
+        }
+      ],
+      "timings": {
+        "routing": 0.0,
+        "embedding": 0.1,
+        "agents": 28.43,
+        "total": 28.53
+      }
+    },
+    {
+      "id": "EN-09",
+      "language": "en",
+      "question": "Can I defer my admission to next year?",
+      "detected_language": "en",
+      "english_query": "Can I defer my admission to next year?",
+      "agents": [
+        "general"
+      ],
+      "route_method": "llm",
+      "status": "answered",
+      "language_ok": true,
+      "routing_ok": true,
+      "behaviour_ok": true,
+      "retrieval": {
+        "hit": true,
+        "rr": 1.0,
+        "precision": 1.0
+      },
+      "facts_expected": [
+        "one academic year"
+      ],
+      "facts_found": [
+        "one academic year"
+      ],
+      "fact_accuracy": 1.0,
+      "hallucinated_answer": false,
+      "validator_blocked": false,
+      "validation_issues": [],
+      "unsupported_numbers_shown": [],
+      "output_language_ok": true,
+      "translation_missing_numbers": [],
+      "answer": "- Yes, you can defer your admission by one academic year on medical grounds or for another documented emergency [1].",
+      "answer_en": "- Yes, you can defer your admission by one academic year on medical grounds or for another documented emergency [1].",
+      "cited_sources": [
+        {
+          "number": 1,
+          "source": "08_admission_policies.pdf",
+          "section": "Deferment of Admission"
+        }
+      ],
+      "retrieved": [
+        {
+          "agent": "general",
+          "rank": 1,
+          "source": "08_admission_policies.pdf",
+          "section": "Deferment of Admission",
+          "similarity": 0.813
+        },
+        {
+          "agent": "general",
+          "rank": 2,
+          "source": "08_admission_policies.pdf",
+          "section": "Re-admission",
+          "similarity": 0.688
+        },
+        {
+          "agent": "general",
+          "rank": 3,
+          "source": "08_admission_policies.pdf",
+          "section": "Cancellation of Admission",
+          "similarity": 0.686
+        },
+        {
+          "agent": "general",
+          "rank": 4,
+          "source": "08_admission_policies.pdf",
+          "section": "Age Limit and Education Gap",
+          "similarity": 0.67
+        }
+      ],
+      "timings": {
+        "routing": 16.2,
+        "embedding": 0.05,
+        "agents": 21.39,
+        "total": 37.65
+      }
+    },
+    {
+      "id": "EN-10",
+      "language": "en",
+      "question": "What is the fee for BS Electrical Engineering and when is the entry test held?",
+      "detected_language": "en",
+      "english_query": "What is the fee for BS Electrical Engineering and when is the entry test held?",
+      "agents": [
+        "admission_tests",
+        "fees_scholarships"
+      ],
+      "route_method": "keywords",
+      "status": "answered",
+      "language_ok": true,
+      "routing_ok": true,
+      "behaviour_ok": true,
+      "retrieval": {
+        "hit": true,
+        "rr": 1.0,
+        "precision": 0.75
+      },
+      "facts_expected": [
+        "160000",
+        "june 14"
+      ],
+      "facts_found": [
+        "160000",
+        "june 14"
+      ],
+      "fact_accuracy": 1.0,
+      "hallucinated_answer": false,
+      "validator_blocked": false,
+      "validation_issues": [],
+      "unsupported_numbers_shown": [],
+      "output_language_ok": true,
+      "translation_missing_numbers": [],
+      "answer": "**Admission Test Agent**\n- The tuition fee for BS Electrical Engineering is PKR 160,000 per semester [3].\n- The CUT-AT (Engineering paper) for Fall 2027 is held in two sessions: June 14, 2027 and July 12, 2027 [4].\n\n**Fees & Scholarships Agent**\n- Tuition fee for BS Electrical Engineering is PKR 160,000 per semester [2].\n- The CUT Admission Test (CUT-AT) for Computing and Engineering programs, including BS Electrical Engineering, takes place in Fall 2027 [1].",
+      "answer_en": "**Admission Test Agent**\n- The tuition fee for BS Electrical Engineering is PKR 160,000 per semester [3].\n- The CUT-AT (Engineering paper) for Fall 2027 is held in two sessions: June 14, 2027 and July 12, 2027 [4].\n\n**Fees & Scholarships Agent**\n- Tuition fee for BS Electrical Engineering is PKR 160,000 per semester [2].\n- The CUT Admission Test (CUT-AT) for Computing and Engineering programs, including BS Electrical Engineering, takes place in Fall 2027 [1].",
+      "cited_sources": [
+        {
+          "number": 1,
+          "source": "05_admission_test_guidelines.md",
+          "section": "Test Pattern for Computing and Engineering Programs"
+        },
+        {
+          "number": 2,
+          "source": "01_undergraduate_prospectus.md",
+          "section": "Eligibility Criteria for BS Electrical Engineering"
+        },
+        {
+          "number": 3,
+          "source": "03_fee_structure.md",
+          "section": "Undergraduate Tuition Fee per Semester"
+        },
+        {
+          "number": 4,
+          "source": "05_admission_test_guidelines.md",
+          "section": "Test Dates and Attempts"
+        }
+      ],
+      "retrieved": [
+        {
+          "agent": "admission_tests",
+          "rank": 1,
+          "source": "05_admission_test_guidelines.md",
+          "section": "Test Pattern for Computing and Engineering Programs",
+          "similarity": 0.711
+        },
+        {
+          "agent": "admission_tests",
+          "rank": 2,
+          "source": "01_undergraduate_prospectus.md",
+          "section": "Eligibility Criteria for BS Electrical Engineering",
+          "similarity": 0.722
+        },
+        {
+          "agent": "admission_tests",
+          "rank": 3,
+          "source": "03_fee_structure.md",
+          "section": "Undergraduate Tuition Fee per Semester",
+          "similarity": 0.686
+        },
+        {
+          "agent": "admission_tests",
+          "rank": 4,
+          "source": "05_admission_test_guidelines.md",
+          "section": "Test Dates and Attempts",
+          "similarity": 0.647
+        },
+        {
+          "agent": "fees_scholarships",
+          "rank": 1,
+          "source": "05_admission_test_guidelines.md",
+          "section": "Test Pattern for Computing and Engineering Programs",
+          "similarity": 0.711
+        },
+        {
+          "agent": "fees_scholarships",
+          "rank": 2,
+          "source": "03_fee_structure.md",
+          "section": "Undergraduate Tuition Fee per Semester",
+          "similarity": 0.686
+        },
+        {
+          "agent": "fees_scholarships",
+          "rank": 3,
+          "source": "01_undergraduate_prospectus.md",
+          "section": "Eligibility Criteria for BS Electrical Engineering",
+          "similarity": 0.722
+        },
+        {
+          "agent": "fees_scholarships",
+          "rank": 4,
+          "source": "03_fee_structure.md",
+          "section": "Graduate Tuition Fee per Semester",
+          "similarity": 0.637
+        }
+      ],
+      "timings": {
+        "routing": 0.0,
+        "embedding": 0.06,
+        "agents": 62.18,
+        "total": 62.24
+      }
+    },
+    {
+      "id": "EN-11",
+      "language": "en",
+      "question": "Does CUT offer an MBBS program?",
+      "detected_language": "en",
+      "english_query": "Does CUT offer an MBBS program?",
+      "agents": [
+        "undergraduate"
+      ],
+      "route_method": "llm",
+      "status": "not_found",
+      "language_ok": true,
+      "routing_ok": true,
+      "behaviour_ok": true,
+      "retrieval": null,
+      "facts_expected": [],
+      "facts_found": [],
+      "fact_accuracy": null,
+      "hallucinated_answer": false,
+      "validator_blocked": false,
+      "validation_issues": [],
+      "unsupported_numbers_shown": [],
+      "output_language_ok": true,
+      "translation_missing_numbers": [],
+      "answer": "I could not find this information in the official admissions documents. Please contact the Admissions Office (admissions@cut.example, Monday to Friday, 9:00 AM to 4:00 PM).",
+      "answer_en": "I could not find this information in the official admissions documents. Please contact the Admissions Office (admissions@cut.example, Monday to Friday, 9:00 AM to 4:00 PM).",
+      "cited_sources": [],
+      "retrieved": [
+        {
+          "agent": "undergraduate",
+          "rank": 1,
+          "source": "07_faqs_general_information.md",
+          "section": "Is CUT recognized by HEC?",
+          "similarity": 0.723
+        },
+        {
+          "agent": "undergraduate",
+          "rank": 2,
+          "source": "05_admission_test_guidelines.md",
+          "section": "Graduate Admission Test (CUT-GAT)",
+          "similarity": 0.737
+        },
+        {
+          "agent": "undergraduate",
+          "rank": 3,
+          "source": "05_admission_test_guidelines.md",
+          "section": "About the CUT-AT",
+          "similarity": 0.704
+        },
+        {
+          "agent": "undergraduate",
+          "rank": 4,
+          "source": "01_undergraduate_prospectus.md",
+          "section": "Undergraduate Programs Offered",
+          "similarity": 0.678
+        }
+      ],
+      "timings": {
+        "routing": 16.41,
+        "embedding": 0.05,
+        "agents": 24.33,
+        "total": 40.79
+      }
+    },
+    {
+      "id": "EN-12",
+      "language": "en",
+      "question": "Who won the cricket match yesterday?",
+      "detected_language": "en",
+      "english_query": "Who won the cricket match yesterday?",
+      "agents": [
+        "out_of_scope"
+      ],
+      "route_method": "llm",
+      "status": "out_of_scope",
+      "language_ok": true,
+      "routing_ok": true,
+      "behaviour_ok": true,
+      "retrieval": null,
+      "facts_expected": [],
+      "facts_found": [],
+      "fact_accuracy": null,
+      "hallucinated_answer": false,
+      "validator_blocked": false,
+      "validation_issues": [],
+      "unsupported_numbers_shown": [],
+      "output_language_ok": true,
+      "translation_missing_numbers": [],
+      "answer": "I am the CUT admissions assistant, so I can only answer questions about admissions: programs, eligibility, fees, scholarships, admission tests, deadlines and campus facilities.",
+      "answer_en": "I am the CUT admissions assistant, so I can only answer questions about admissions: programs, eligibility, fees, scholarships, admission tests, deadlines and campus facilities.",
+      "cited_sources": [],
+      "retrieved": [],
+      "timings": {
+        "routing": 15.49,
+        "total": 15.49
+      }
+    },
+    {
+      "id": "EN-13",
+      "language": "en",
+      "question": "What is the monthly stipend for a PhD research assistant?",
+      "detected_language": "en",
+      "english_query": "What is the monthly stipend for a PhD research assistant?",
+      "agents": [
+        "fees_scholarships"
+      ],
+      "route_method": "keywords",
+      "status": "answered",
+      "language_ok": true,
+      "routing_ok": true,
+      "behaviour_ok": true,
+      "retrieval": {
+        "hit": true,
+        "rr": 1.0,
+        "precision": 0.25
+      },
+      "facts_expected": [
+        "40000"
+      ],
+      "facts_found": [
+        "40000"
+      ],
+      "fact_accuracy": 1.0,
+      "hallucinated_answer": false,
+      "validator_blocked": false,
+      "validation_issues": [],
+      "unsupported_numbers_shown": [],
+      "output_language_ok": true,
+      "translation_missing_numbers": [],
+      "answer": "The monthly stipend for a PhD Research Assistant is PKR 40,000 [1].",
+      "answer_en": "The monthly stipend for a PhD Research Assistant is PKR 40,000 [1].",
+      "cited_sources": [
+        {
+          "number": 1,
+          "source": "04_scholarships_financial_aid.md",
+          "section": "Graduate Assistantships"
+        }
+      ],
+      "retrieved": [
+        {
+          "agent": "fees_scholarships",
+          "rank": 1,
+          "source": "04_scholarships_financial_aid.md",
+          "section": "Graduate Assistantships",
+          "similarity": 0.752
+        },
+        {
+          "agent": "fees_scholarships",
+          "rank": 2,
+          "source": "03_fee_structure.md",
+          "section": "Graduate Tuition Fee per Semester",
+          "similarity": 0.637
+        },
+        {
+          "agent": "fees_scholarships",
+          "rank": 3,
+          "source": "02_graduate_prospectus.md",
+          "section": "PhD Eligibility Criteria",
+          "similarity": 0.625
+        },
+        {
+          "agent": "fees_scholarships",
+          "rank": 4,
+          "source": "02_graduate_prospectus.md",
+          "section": "Thesis and Research Supervision",
+          "similarity": 0.612
+        }
+      ],
+      "timings": {
+        "routing": 0.0,
+        "embedding": 0.05,
+        "agents": 24.62,
+        "total": 24.67
+      }
+    },
+    {
+      "id": "UR-01",
+      "language": "ur",
+      "question": "بی ایس کمپیوٹر سائنس کی فیس کتنی ہے؟",
+      "detected_language": "ur",
+      "english_query": "What is the fee for BS Computer Science?",
+      "agents": [
+        "fees_scholarships"
+      ],
+      "route_method": "keywords",
+      "status": "answered",
+      "language_ok": true,
+      "routing_ok": true,
+      "behaviour_ok": true,
+      "retrieval": {
+        "hit": true,
+        "rr": 1.0,
+        "precision": 0.5
+      },
+      "facts_expected": [
+        "145000"
+      ],
+      "facts_found": [
+        "145000"
+      ],
+      "fact_accuracy": 1.0,
+      "hallucinated_answer": false,
+      "validator_blocked": false,
+      "validation_issues": [],
+      "unsupported_numbers_shown": [],
+      "output_language_ok": true,
+      "translation_missing_numbers": [],
+      "answer": "- بی اس کومپٹیتیو سکیف برائے بی اس کومپٹیتیو سکیل کمپیتوں میں فرنس کا خرچ PKR 145,000 فی سمسٹر ہے [1]۔",
+      "answer_en": "- Tuition fee for BS Computer Science is PKR 145,000 per semester [1].",
+      "cited_sources": [
+        {
+          "number": 1,
+          "source": "03_fee_structure.md",
+          "section": "Undergraduate Tuition Fee per Semester"
+        }
+      ],
+      "retrieved": [
+        {
+          "agent": "fees_scholarships",
+          "rank": 1,
+          "source": "03_fee_structure.md",
+          "section": "Undergraduate Tuition Fee per Semester",
+          "similarity": 0.827
+        },
+        {
+          "agent": "fees_scholarships",
+          "rank": 2,
+          "source": "03_fee_structure.md",
+          "section": "Graduate Tuition Fee per Semester",
+          "similarity": 0.732
+        },
+        {
+          "agent": "fees_scholarships",
+          "rank": 3,
+          "source": "01_undergraduate_prospectus.md",
+          "section": "Eligibility Criteria for BS Computing Programs",
+          "similarity": 0.703
+        },
+        {
+          "agent": "fees_scholarships",
+          "rank": 4,
+          "source": "05_admission_test_guidelines.md",
+          "section": "Test Pattern for Computing and Engineering Programs",
+          "similarity": 0.658
+        }
+      ],
+      "timings": {
+        "translate_in": 8.63,
+        "routing": 0.0,
+        "embedding": 0.05,
+        "agents": 27.28,
+        "translate_out": 17.15,
+        "total": 53.11
+      }
+    },
+    {
+      "id": "UR-02",
+      "language": "ur",
+      "question": "داخلہ ٹیسٹ میں کم از کم کتنے نمبر ضروری ہیں؟",
+      "detected_language": "ur",
+      "english_query": "What is the minimum number required on the admission test?",
+      "agents": [
+        "admission_tests"
+      ],
+      "route_method": "keywords",
+      "status": "answered",
+      "language_ok": true,
+      "routing_ok": true,
+      "behaviour_ok": true,
+      "retrieval": {
+        "hit": true,
+        "rr": 1.0,
+        "precision": 1.0
+      },
+      "facts_expected": [
+        "50"
+      ],
+      "facts_found": [
+        "50"
+      ],
+      "fact_accuracy": 1.0,
+      "hallucinated_answer": false,
+      "validator_blocked": false,
+      "validation_issues": [],
+      "unsupported_numbers_shown": [],
+      "output_language_ok": true,
+      "translation_missing_numbers": [],
+      "answer": "یک مرکز میں کم از کم 100 میں 50 نمبر (50%) حاصل کرنے والے شخص کو CUT-AT میں تعلیم کی جارہ کے لیے مقامی ہونے سے متعلق اعتبار قرار دی جائے [2]۔",
+      "answer_en": "A candidate must obtain at least 50 out of 100 marks (50%) in the CUT-AT to be considered for admission [2].",
+      "cited_sources": [
+        {
+          "number": 2,
+          "source": "05_admission_test_guidelines.md",
+          "section": "Passing Marks"
+        }
+      ],
+      "retrieved": [
+        {
+          "agent": "admission_tests",
+          "rank": 1,
+          "source": "05_admission_test_guidelines.md",
+          "section": "About the CUT-AT",
+          "similarity": 0.726
+        },
+        {
+          "agent": "admission_tests",
+          "rank": 2,
+          "source": "05_admission_test_guidelines.md",
+          "section": "Passing Marks",
+          "similarity": 0.744
+        },
+        {
+          "agent": "admission_tests",
+          "rank": 3,
+          "source": "05_admission_test_guidelines.md",
+          "section": "Test-Day Instructions",
+          "similarity": 0.721
+        },
+        {
+          "agent": "admission_tests",
+          "rank": 4,
+          "source": "05_admission_test_guidelines.md",
+          "section": "SAT as an Alternative",
+          "similarity": 0.732
+        }
+      ],
+      "timings": {
+        "translate_in": 9.25,
+        "routing": 0.0,
+        "embedding": 0.05,
+        "agents": 23.74,
+        "translate_out": 17.9,
+        "total": 50.94
+      }
+    },
+    {
+      "id": "UR-03",
+      "language": "ur",
+      "question": "ہاسٹل کے ایک کمرے کا کرایہ کتنا ہے؟",
+      "detected_language": "ur",
+      "english_query": "How much does one room in the hostel cost?",
+      "agents": [
+        "fees_scholarships"
+      ],
+      "route_method": "llm",
+      "status": "answered",
+      "language_ok": true,
+      "routing_ok": true,
+      "behaviour_ok": true,
+      "retrieval": {
+        "hit": true,
+        "rr": 1.0,
+        "precision": 0.75
+      },
+      "facts_expected": [
+        "70000"
+      ],
+      "facts_found": [
+        "70000"
+      ],
+      "fact_accuracy": 1.0,
+      "hallucinated_answer": false,
+      "validator_blocked": false,
+      "validation_issues": [],
+      "unsupported_numbers_shown": [],
+      "output_language_ok": true,
+      "translation_missing_numbers": [],
+      "answer": "ہاسٹل اسکیموشن ( singles کام روم) فی سمسٹر PKR 70,000 کا خرچہ ہے [1]۔",
+      "answer_en": "Hostel accommodation (single room) costs PKR 70,000 per semester [1].",
+      "cited_sources": [
+        {
+          "number": 1,
+          "source": "03_fee_structure.md",
+          "section": "Hostel and Transport Charges"
+        }
+      ],
+      "retrieved": [
+        {
+          "agent": "fees_scholarships",
+          "rank": 1,
+          "source": "03_fee_structure.md",
+          "section": "Hostel and Transport Charges",
+          "similarity": 0.817
+        },
+        {
+          "agent": "fees_scholarships",
+          "rank": 2,
+          "source": "07_faqs_general_information.md",
+          "section": "Hostel Facility",
+          "similarity": 0.659
+        },
+        {
+          "agent": "fees_scholarships",
+          "rank": 3,
+          "source": "03_fee_structure.md",
+          "section": "One-Time Charges at Admission",
+          "similarity": 0.649
+        },
+        {
+          "agent": "fees_scholarships",
+          "rank": 4,
+          "source": "03_fee_structure.md",
+          "section": "Late Payment Fine",
+          "similarity": 0.57
+        }
+      ],
+      "timings": {
+        "translate_in": 8.92,
+        "routing": 17.26,
+        "embedding": 0.05,
+        "agents": 24.56,
+        "translate_out": 15.03,
+        "total": 65.81
+      }
+    },
     {
       "id": "UR-04",
       "language": "ur",
@@ -97,12 +1345,291 @@
         }
       ],
       "timings": {
-        "translate_in": 9.54,
+        "translate_in": 9.58,
         "routing": 0.0,
         "embedding": 0.05,
-        "agents": 27.91,
-        "translate_out": 14.39,
-        "total": 51.9
+        "agents": 28.08,
+        "translate_out": 20.79,
+        "total": 58.51
+      }
+    },
+    {
+      "id": "UR-05",
+      "language": "ur",
+      "question": "کلاسیں کب شروع ہوں گی؟",
+      "detected_language": "ur",
+      "english_query": "When do classes start?",
+      "agents": [
+        "general"
+      ],
+      "route_method": "keywords",
+      "status": "answered",
+      "language_ok": true,
+      "routing_ok": true,
+      "behaviour_ok": true,
+      "retrieval": {
+        "hit": true,
+        "rr": 1.0,
+        "precision": 0.5
+      },
+      "facts_expected": [
+        "september 6"
+      ],
+      "facts_found": [
+        "september 6"
+      ],
+      "fact_accuracy": 1.0,
+      "hallucinated_answer": false,
+      "validator_blocked": false,
+      "validation_issues": [],
+      "unsupported_numbers_shown": [],
+      "output_language_ok": true,
+      "translation_missing_numbers": [],
+      "answer": "کلاسز جمع کرنے کی تاریخ September 6, 2027 [2] ہے۔",
+      "answer_en": "Classes begin on September 6, 2027 [2].",
+      "cited_sources": [
+        {
+          "number": 2,
+          "source": "06_academic_calendar.md",
+          "section": "Fall 2027 Semester Calendar"
+        }
+      ],
+      "retrieved": [
+        {
+          "agent": "general",
+          "rank": 1,
+          "source": "06_academic_calendar.md",
+          "section": "Spring 2028 Semester",
+          "similarity": 0.713
+        },
+        {
+          "agent": "general",
+          "rank": 2,
+          "source": "06_academic_calendar.md",
+          "section": "Fall 2027 Semester Calendar",
+          "similarity": 0.723
+        },
+        {
+          "agent": "general",
+          "rank": 3,
+          "source": "08_admission_policies.pdf",
+          "section": "Deferment of Admission",
+          "similarity": 0.62
+        },
+        {
+          "agent": "general",
+          "rank": 4,
+          "source": "07_faqs_general_information.md",
+          "section": "Transport Facility",
+          "similarity": 0.534
+        }
+      ],
+      "timings": {
+        "translate_in": 9.62,
+        "routing": 0.0,
+        "embedding": 0.05,
+        "agents": 24.16,
+        "translate_out": 13.83,
+        "total": 47.66
+      }
+    },
+    {
+      "id": "UR-06",
+      "language": "ur",
+      "question": "آج لاہور کا موسم کیسا ہے؟",
+      "detected_language": "ur",
+      "english_query": "What is the season in Lahore today?",
+      "agents": [
+        "out_of_scope"
+      ],
+      "route_method": "llm",
+      "status": "out_of_scope",
+      "language_ok": true,
+      "routing_ok": true,
+      "behaviour_ok": true,
+      "retrieval": null,
+      "facts_expected": [],
+      "facts_found": [],
+      "fact_accuracy": null,
+      "hallucinated_answer": false,
+      "validator_blocked": false,
+      "validation_issues": [],
+      "unsupported_numbers_shown": [],
+      "output_language_ok": true,
+      "translation_missing_numbers": [],
+      "answer": "میں CUT کا داخلہ معاون ہوں، اس لیے صرف داخلوں سے متعلق سوالات کے جواب دے سکتا ہوں: پروگرامز، اہلیت، فیس، اسکالرشپس، داخلہ ٹیسٹ، آخری تاریخیں اور کیمپس سہولیات۔",
+      "answer_en": "I am the CUT admissions assistant, so I can only answer questions about admissions: programs, eligibility, fees, scholarships, admission tests, deadlines and campus facilities.",
+      "cited_sources": [],
+      "retrieved": [],
+      "timings": {
+        "translate_in": 8.61,
+        "routing": 15.46,
+        "total": 24.07
+      }
+    },
+    {
+      "id": "RU-01",
+      "language": "roman_ur",
+      "question": "BBA ke liye eligibility kya hai?",
+      "detected_language": "roman_ur",
+      "english_query": "What is the eligibility for BBA?",
+      "agents": [
+        "undergraduate"
+      ],
+      "route_method": "keywords",
+      "status": "answered",
+      "language_ok": true,
+      "routing_ok": true,
+      "behaviour_ok": true,
+      "retrieval": {
+        "hit": true,
+        "rr": 1.0,
+        "precision": 0.75
+      },
+      "facts_expected": [
+        "50%"
+      ],
+      "facts_found": [
+        "50%"
+      ],
+      "fact_accuracy": 1.0,
+      "hallucinated_answer": false,
+      "validator_blocked": false,
+      "validation_issues": [],
+      "unsupported_numbers_shown": [],
+      "output_language_ok": true,
+      "translation_missing_numbers": [],
+      "answer": "- Intermediate ka kam ek saal (FSC, ICS, FA, ICOM) chahiye ya A-Level se kam 50% marks aaye. [1]\n- CUT-AT mein kam az kam 50% marks lene zaroori hain (Business paper). [3]",
+      "answer_en": "- Intermediate in any group (FSc, ICS, FA, ICom) or A-Levels with at least 50% marks. [1]\n- Score at least 50% in the CUT-AT (Business paper). [3]",
+      "cited_sources": [
+        {
+          "number": 1,
+          "source": "01_undergraduate_prospectus.md",
+          "section": "Eligibility Criteria for BBA"
+        },
+        {
+          "number": 3,
+          "source": "05_admission_test_guidelines.md",
+          "section": "Test Pattern for BBA"
+        }
+      ],
+      "retrieved": [
+        {
+          "agent": "undergraduate",
+          "rank": 1,
+          "source": "01_undergraduate_prospectus.md",
+          "section": "Eligibility Criteria for BBA",
+          "similarity": 0.81
+        },
+        {
+          "agent": "undergraduate",
+          "rank": 2,
+          "source": "01_undergraduate_prospectus.md",
+          "section": "Result-Awaiting Candidates",
+          "similarity": 0.7
+        },
+        {
+          "agent": "undergraduate",
+          "rank": 3,
+          "source": "05_admission_test_guidelines.md",
+          "section": "Test Pattern for BBA",
+          "similarity": 0.746
+        },
+        {
+          "agent": "undergraduate",
+          "rank": 4,
+          "source": "01_undergraduate_prospectus.md",
+          "section": "Eligibility Criteria for BS Computing Programs",
+          "similarity": 0.713
+        }
+      ],
+      "timings": {
+        "translate_in": 6.46,
+        "routing": 0.0,
+        "embedding": 0.04,
+        "agents": 27.26,
+        "translate_out": 16.96,
+        "total": 50.72
+      }
+    },
+    {
+      "id": "RU-02",
+      "language": "roman_ur",
+      "question": "mujhe need based scholarship kaise milegi?",
+      "detected_language": "roman_ur",
+      "english_query": "How do I get a need-based scholarship?",
+      "agents": [
+        "fees_scholarships"
+      ],
+      "route_method": "keywords",
+      "status": "answered",
+      "language_ok": true,
+      "routing_ok": true,
+      "behaviour_ok": true,
+      "retrieval": {
+        "hit": true,
+        "rr": 1.0,
+        "precision": 1.0
+      },
+      "facts_expected": [
+        "30 days"
+      ],
+      "facts_found": [
+        "30 days"
+      ],
+      "fact_accuracy": 1.0,
+      "hallucinated_answer": false,
+      "validator_blocked": false,
+      "validation_issues": [],
+      "unsupported_numbers_shown": [],
+      "output_language_ok": false,
+      "translation_missing_numbers": [],
+      "answer": "To apply for a need-based scholarship at Crescent University of Technology (CUT), students must follow these steps:\n\n- Apply within 30 days of admission using the Financial Aid form available at the Financial Aid Office.\n- Provide required documents such as income certificates or salary slips, utility bills, and an affidavit of family income. [2]\n- Shortlisted applicants are interviewed by the Financial Aid Committee. [2]",
+      "answer_en": "To apply for a need-based scholarship at Crescent University of Technology (CUT), students must follow these steps:\n\n- Apply within 30 days of admission using the Financial Aid form available at the Financial Aid Office.\n- Provide required documents such as income certificates or salary slips, utility bills, and an affidavit of family income. [2]\n- Shortlisted applicants are interviewed by the Financial Aid Committee. [2]",
+      "cited_sources": [
+        {
+          "number": 2,
+          "source": "04_scholarships_financial_aid.md",
+          "section": "Need-Based Financial Aid"
+        }
+      ],
+      "retrieved": [
+        {
+          "agent": "fees_scholarships",
+          "rank": 1,
+          "source": "04_scholarships_financial_aid.md",
+          "section": "External Scholarships",
+          "similarity": 0.685
+        },
+        {
+          "agent": "fees_scholarships",
+          "rank": 2,
+          "source": "04_scholarships_financial_aid.md",
+          "section": "Need-Based Financial Aid",
+          "similarity": 0.746
+        },
+        {
+          "agent": "fees_scholarships",
+          "rank": 3,
+          "source": "04_scholarships_financial_aid.md",
+          "section": "Merit Scholarship (Undergraduate)",
+          "similarity": 0.689
+        },
+        {
+          "agent": "fees_scholarships",
+          "rank": 4,
+          "source": "04_scholarships_financial_aid.md",
+          "section": "Sports and Sibling Concessions",
+          "similarity": 0.645
+        }
+      ],
+      "timings": {
+        "translate_in": 6.48,
+        "routing": 0.0,
+        "embedding": 0.04,
+        "agents": 29.98,
+        "translate_out": 14.78,
+        "total": 51.28
       }
     },
     {
@@ -135,13 +1662,9 @@
       "validator_blocked": false,
       "validation_issues": [],
       "unsupported_numbers_shown": [],
-      "output_language_ok": false,
-      "translation_missing_numbers": [
-        "12",
-        "14",
-        "2027"
-      ],
-      "answer": "Your reply contains Urdu/Arabic script. Rewrite the whole translation using ONLY English (Latin) letters, as Roman Urdu. Keep every number, date and [n] marker.",
+      "output_language_ok": true,
+      "translation_missing_numbers": [],
+      "answer": "CUT-AT ka Fall 2027 session hai:\n- Session 1 June 14, 2027\n- Session 2 July 12, 2027 [1]",
       "answer_en": "The CUT-AT for Fall 2027 is held in two sessions:\n- Session 1 on June 14, 2027\n- Session 2 on July 12, 2027 [1]",
       "cited_sources": [
         {
@@ -181,12 +1704,237 @@
         }
       ],
       "timings": {
-        "translate_in": 6.05,
+        "translate_in": 4.6,
         "routing": 0.0,
-        "embedding": 0.05,
-        "agents": 28.45,
-        "translate_out": 22.23,
-        "total": 56.78
+        "embedding": 0.04,
+        "agents": 22.17,
+        "translate_out": 22.67,
+        "total": 49.48
+      }
+    },
+    {
+      "id": "RU-04",
+      "language": "roman_ur",
+      "question": "transport ki fees kitni hai?",
+      "detected_language": "roman_ur",
+      "english_query": "What is the fee for transportation?",
+      "agents": [
+        "fees_scholarships"
+      ],
+      "route_method": "keywords",
+      "status": "answered",
+      "language_ok": true,
+      "routing_ok": true,
+      "behaviour_ok": true,
+      "retrieval": {
+        "hit": true,
+        "rr": 1.0,
+        "precision": 1.0
+      },
+      "facts_expected": [
+        "25000"
+      ],
+      "facts_found": [
+        "25000"
+      ],
+      "fact_accuracy": 1.0,
+      "hallucinated_answer": false,
+      "validator_blocked": false,
+      "validation_issues": [],
+      "unsupported_numbers_shown": [],
+      "output_language_ok": true,
+      "translation_missing_numbers": [],
+      "answer": "University ka tariroon kharcha PKR 25,000 per semester hai [3].",
+      "answer_en": "University transport charges are PKR 25,000 per semester [3].",
+      "cited_sources": [
+        {
+          "number": 3,
+          "source": "03_fee_structure.md",
+          "section": "Hostel and Transport Charges"
+        }
+      ],
+      "retrieved": [
+        {
+          "agent": "fees_scholarships",
+          "rank": 1,
+          "source": "03_fee_structure.md",
+          "section": "Late Payment Fine",
+          "similarity": 0.655
+        },
+        {
+          "agent": "fees_scholarships",
+          "rank": 2,
+          "source": "03_fee_structure.md",
+          "section": "One-Time Charges at Admission",
+          "similarity": 0.65
+        },
+        {
+          "agent": "fees_scholarships",
+          "rank": 3,
+          "source": "03_fee_structure.md",
+          "section": "Hostel and Transport Charges",
+          "similarity": 0.693
+        },
+        {
+          "agent": "fees_scholarships",
+          "rank": 4,
+          "source": "03_fee_structure.md",
+          "section": "Payment Schedule and Installments",
+          "similarity": 0.613
+        }
+      ],
+      "timings": {
+        "translate_in": 5.05,
+        "routing": 0.0,
+        "embedding": 0.04,
+        "agents": 18.71,
+        "translate_out": 9.38,
+        "total": 33.18
+      }
+    },
+    {
+      "id": "RU-05",
+      "language": "roman_ur",
+      "question": "agar documents fake niklay to kya hoga?",
+      "detected_language": "roman_ur",
+      "english_query": "What happens if the documents are found to be fake?",
+      "agents": [
+        "general"
+      ],
+      "route_method": "llm",
+      "status": "answered",
+      "language_ok": true,
+      "routing_ok": true,
+      "behaviour_ok": true,
+      "retrieval": {
+        "hit": true,
+        "rr": 1.0,
+        "precision": 0.5
+      },
+      "facts_expected": [
+        "cancel"
+      ],
+      "facts_found": [
+        "cancel"
+      ],
+      "fact_accuracy": 1.0,
+      "hallucinated_answer": false,
+      "validator_blocked": false,
+      "validation_issues": [],
+      "unsupported_numbers_shown": [],
+      "output_language_ok": true,
+      "translation_missing_numbers": [],
+      "answer": "- Jab ki aapko kuch document fake ho jayga ya chalaya jana chahta hoga, admiyon kiya jaan se cancel ho jaata hai [1], sabhi fees paid hone se kaam ko qabz kar dena zaroori hota hai aur case relevant authorities ke saath bhar dena mil sakta hai.",
+      "answer_en": "- If any document is found to be fake or tampered, the admission is cancelled immediately [1], all fees paid are forfeited, and the case may be reported to the relevant authorities.",
+      "cited_sources": [
+        {
+          "number": 1,
+          "source": "08_admission_policies.pdf",
+          "section": "Verification of Documents"
+        }
+      ],
+      "retrieved": [
+        {
+          "agent": "general",
+          "rank": 1,
+          "source": "08_admission_policies.pdf",
+          "section": "Verification of Documents",
+          "similarity": 0.772
+        },
+        {
+          "agent": "general",
+          "rank": 2,
+          "source": "01_undergraduate_prospectus.md",
+          "section": "Required Documents for Undergraduate Admission",
+          "similarity": 0.566
+        },
+        {
+          "agent": "general",
+          "rank": 3,
+          "source": "07_faqs_general_information.md",
+          "section": "How do I apply?",
+          "similarity": 0.496
+        },
+        {
+          "agent": "general",
+          "rank": 4,
+          "source": "08_admission_policies.pdf",
+          "section": "Re-admission",
+          "similarity": 0.519
+        }
+      ],
+      "timings": {
+        "translate_in": 5.02,
+        "routing": 12.54,
+        "embedding": 0.04,
+        "agents": 19.82,
+        "translate_out": 14.15,
+        "total": 51.56
+      }
+    },
+    {
+      "id": "RU-06",
+      "language": "roman_ur",
+      "question": "kya university mein swimming pool hai?",
+      "detected_language": "roman_ur",
+      "english_query": "Does the university have a swimming pool?",
+      "agents": [
+        "general"
+      ],
+      "route_method": "llm",
+      "status": "not_found",
+      "language_ok": true,
+      "routing_ok": true,
+      "behaviour_ok": true,
+      "retrieval": null,
+      "facts_expected": [],
+      "facts_found": [],
+      "fact_accuracy": null,
+      "hallucinated_answer": false,
+      "validator_blocked": false,
+      "validation_issues": [],
+      "unsupported_numbers_shown": [],
+      "output_language_ok": true,
+      "translation_missing_numbers": [],
+      "answer": "Maazrat, yeh maloomat official admission documents mein mojood nahi hai. Barah-e-karam Admissions Office se rabta karein (admissions@cut.example, Monday se Friday, subah 9:00 se shaam 4:00 baje tak).",
+      "answer_en": "I could not find this information in the official admissions documents. Please contact the Admissions Office (admissions@cut.example, Monday to Friday, 9:00 AM to 4:00 PM).",
+      "cited_sources": [],
+      "retrieved": [
+        {
+          "agent": "general",
+          "rank": 1,
+          "source": "07_faqs_general_information.md",
+          "section": "Transport Facility",
+          "similarity": 0.59
+        },
+        {
+          "agent": "general",
+          "rank": 2,
+          "source": "07_faqs_general_information.md",
+          "section": "Is CUT recognized by HEC?",
+          "similarity": 0.572
+        },
+        {
+          "agent": "general",
+          "rank": 3,
+          "source": "03_fee_structure.md",
+          "section": "Hostel and Transport Charges",
+          "similarity": 0.588
+        },
+        {
+          "agent": "general",
+          "rank": 4,
+          "source": "07_faqs_general_information.md",
+          "section": "Hostel Facility",
+          "similarity": 0.589
+        }
+      ],
+      "timings": {
+        "translate_in": 4.65,
+        "routing": 12.44,
+        "embedding": 0.04,
+        "agents": 14.96,
+        "total": 32.09
       }
     }
   ]
