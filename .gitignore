@@ -13,3 +13,4 @@ report/*.pdf
 eval/recheck*.log
 report/demo/
 report/screenshots.log
+report/*.log
