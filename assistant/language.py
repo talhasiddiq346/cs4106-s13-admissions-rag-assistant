@@ -41,10 +41,28 @@ def detect_language(text: str) -> str:
     return EN
 
 
+# Urdu-script spellings of program/test acronyms. Replacing them before translation stops the
+# model from guessing (e.g. it once turned "ایم ایس" into "IMS"). Longest entries first.
+URDU_TERMS = {
+    "پی ایچ ڈی": "PhD", "ایم فل": "MPhil", "ایم بی اے": "MBA", "بی بی اے": "BBA",
+    "سی جی پی اے": "CGPA", "جی پی اے": "GPA", "ایف ایس سی": "FSc", "آئی سی ایس": "ICS",
+    "اے لیول": "A-Level", "او لیول": "O-Level", "ایس اے ٹی": "SAT", "جی اے ٹی": "GAT",
+    "ایم ایس": "MS", "بی ایس": "BS", "ایچ ای سی": "HEC",
+}
+
+
+def normalize_urdu_terms(text: str) -> str:
+    for urdu, latin in sorted(URDU_TERMS.items(), key=lambda kv: -len(kv[0])):
+        text = re.sub(rf"(?<![؀-ۿ]){urdu}(?![؀-ۿ])", f" {latin} ", text)
+    return re.sub(r" {2,}", " ", text).strip()
+
+
 def to_english(text: str, lang: str) -> str:
     """Translate a user question into English so retrieval runs against the English documents."""
     if lang == EN:
         return text
+    if lang == UR:
+        text = normalize_urdu_terms(text)
     system = (
         "You translate university admissions questions into English. "
         f"The input is written in {LANGUAGE_NAMES[lang]}. "
@@ -123,7 +141,21 @@ def from_english(text: str, lang: str) -> str:
     for src, tgt in _ANSWER_EXAMPLES[lang]:
         messages += [{"role": "user", "content": src}, {"role": "assistant", "content": tgt}]
     messages.append({"role": "user", "content": text})
-    return llm.chat(messages, model=config.TRANSLATE_MODEL, temperature=0.0)
+    out = llm.chat(messages, model=config.TRANSLATE_MODEL, temperature=0.0)
+    if lang != ROMAN_UR or not _URDU_CHARS.search(out):
+        return out
+    # Small models sometimes drift into Urdu script mid-answer. Retry with a stricter prompt and
+    # a little sampling; if it still mixes scripts, return the validated English answer, which a
+    # Roman Urdu reader can follow, instead of unreadable mixed-script text.
+    strict = messages[0]["content"] + (
+        " IMPORTANT: every word must be written in English (Latin) letters a-z. Using any Urdu or "
+        "Arabic letter is an error.")
+    for _ in range(2):
+        retry = llm.chat([{"role": "system", "content": strict}] + messages[1:],
+                         model=config.TRANSLATE_MODEL, temperature=0.4)
+        if not _URDU_CHARS.search(retry):
+            return retry
+    return text
 
 
 NOT_FOUND_MESSAGES = {

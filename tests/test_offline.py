@@ -4,7 +4,7 @@ import unittest
 from assistant.agents import is_not_found
 from assistant.coordinator import Coordinator
 from assistant.ingest import clean_text, sections_from_plain_text
-from assistant.language import EN, ROMAN_UR, UR, detect_language
+from assistant.language import EN, ROMAN_UR, UR, detect_language, normalize_urdu_terms
 from assistant.validation import numbers_in, translation_kept_numbers, validate_answer
 
 
@@ -25,6 +25,13 @@ class LanguageDetection(unittest.TestCase):
         }
         for text, lang in cases.items():
             self.assertEqual(detect_language(text), lang, text)
+
+
+class UrduTerms(unittest.TestCase):
+    def test_program_names_normalized(self):
+        self.assertEqual(normalize_urdu_terms("ایم ایس میں داخلے کے لیے سی جی پی اے"),
+                         "MS میں داخلے کے لیے CGPA")
+        self.assertEqual(normalize_urdu_terms("پی ایچ ڈی کی فیس"), "PhD کی فیس")
 
 
 class Validation(unittest.TestCase):

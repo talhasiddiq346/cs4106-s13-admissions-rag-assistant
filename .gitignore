@@ -10,3 +10,4 @@ data/
 eval/run.log
 report/*.html
 report/*.pdf
+eval/recheck*.log

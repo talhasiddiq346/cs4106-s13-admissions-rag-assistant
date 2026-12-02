@@ -88,6 +88,8 @@ def evaluate_case(coord: Coordinator, case: dict) -> dict:
         "output_language_ok": output_language_ok(r.answer, case["language"]),
         "translation_missing_numbers": r.translation_missing_numbers,
         "answer": r.answer, "answer_en": r.answer_en,
+        "cited_sources": [{"number": s.number, "source": s.source, "section": s.section}
+                          for s in r.sources] if answered else [],
         "retrieved": r.retrieved, "timings": r.timings,
     }
 

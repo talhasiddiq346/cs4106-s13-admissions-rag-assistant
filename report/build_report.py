@@ -76,6 +76,19 @@ figcaption { font-size: 8.8pt; color: #52606d; margin-top: 1.5mm; font-style: it
 .note { background: #fff8e6; border-left: 3px solid #c08a1e; padding: 2.5mm 3mm; margin: 3mm 0;
         font-size: 9.5pt; }
 .pb { page-break-before: always; }
+a { color: #1d4f91; }
+.results table { font-size: 8.2pt; table-layout: fixed; }
+.results th:nth-child(1) { width: 7%; } .results th:nth-child(2) { width: 19%; }
+.results th:nth-child(3) { width: 34%; } .results th:nth-child(4) { width: 13%; }
+.results th:nth-child(5) { width: 12%; } .results th:nth-child(6) { width: 15%; }
+.results td { word-wrap: break-word; }
+.results .urdu { font-size: 9pt; line-height: 2.0; }
+.results code { font-size: 7pt; word-break: break-all; }
+.en-sm { color: #52606d; font-size: 7.6pt; margin-top: 1mm; border-top: 1px dashed #cbd5e1;
+         padding-top: 1mm; }
+.lang { color: #64748b; font-size: 7.6pt; margin-top: 1mm; }
+.code-title { font-family: Menlo, monospace; font-size: 9.5pt; margin-top: 4mm; }
+pre.code { font-size: 6.6pt; line-height: 1.35; page-break-inside: auto; background: #fafbfc; }
 """
 
 
@@ -202,495 +215,519 @@ def diagram() -> str:
     return "".join(s)
 
 
+# --------------------------------------------------------------------- submission details
+# Fill these in, then rebuild:  python report/build_report.py
+SUBMISSION = {
+    "course": "CS4106",
+    "group": "",                            # group number if assigned, e.g. "G04"
+    "leader_id": "b04-0923-000039",         # group leader's Student ID
+    "leader_name": "TalhaSiddiq",           # used in the file name
+    "members": [("Talha Siddiq", "b04-0923-000039"),   # (name, Student ID); leader first
+                ("Ajwad Muhammad Waseem", "b04-0923-000004")],
+    "demo_url": "",                         # screen-recorded demo link (item 7)
+    "ai_declaration": "",                   # responsible-AI declaration text (item 10)
+}
+REPO_URL = "https://github.com/talhasiddiq346/cs4106-s13-admissions-rag-assistant"
+
+CODE_FILES = ["assistant/config.py", "assistant/llm.py", "assistant/ingest.py",
+              "assistant/vector_store.py", "assistant/retrieval.py", "assistant/language.py",
+              "assistant/agents.py", "assistant/coordinator.py", "assistant/validation.py",
+              "assistant/escalation.py", "app.py", "cli.py", "eval/evaluate.py",
+              "tests/test_offline.py"]
+
+
+def output_name() -> str:
+    s = SUBMISSION
+    if s["group"]:
+        return f"{s['course']}_S13_{s['group']}_{s['leader_name']}.pdf".replace(" ", "_")
+    return f"{s['course']}_S13_{s['leader_id']}_{s['leader_name']}_Group.pdf".replace(" ", "_")
+
+
+# --------------------------------------------------------------------- per-case judgements
+def cited_docs(r: dict) -> list[str]:
+    """Documents cited in the answer (falls back to rebuilding the citation numbering)."""
+    if r.get("cited_sources"):
+        return sorted({c["source"] for c in r["cited_sources"]})
+    if r["status"] != "answered":
+        return []
+    numbering, n = {}, 0
+    for x in r["retrieved"]:
+        key = (x["source"], x["section"])
+        if key not in numbering:
+            n += 1
+            numbering[key] = n
+    by_num = {v: k[0] for k, v in numbering.items()}
+    cited = {int(m) for m in re.findall(r"\[(\d+)\]", r["answer_en"])}
+    return sorted({by_num[c] for c in cited if c in by_num})
+
+
+def correctness(r: dict) -> tuple[bool, str]:
+    if not r["behaviour_ok"]:
+        if r["status"] == "answered":
+            return False, "No – answered a question it should have declined"
+        return False, f"No – not answered ({r['status'].replace('_', ' ')})"
+    if r["fact_accuracy"] is None:
+        return True, ("Yes – correctly declined (out of scope)" if r["status"] == "out_of_scope"
+                      else "Yes – correctly reported as not in the documents and escalated")
+    found, exp = len(r["facts_found"]), len(r["facts_expected"])
+    if found == exp:
+        return True, f"Yes – all key facts present ({found}/{exp})"
+    missing = ", ".join(sorted(set(r["facts_expected"]) - set(r["facts_found"])))
+    return False, f"Partly – {found}/{exp} key facts; missing: {html.escape(missing)}"
+
+
+def hallucination_note(r: dict) -> str:
+    if r["hallucinated_answer"]:
+        return "Hallucination: answered although the documents do not contain the answer"
+    if r["status"] == "escalated":
+        return "Draft answer blocked by the validator (" + html.escape("; ".join(r["validation_issues"])) + ") and escalated to staff"
+    if r["status"] == "not_found":
+        return "None – no answer invented; escalated to staff"
+    if r["status"] == "out_of_scope":
+        return "None – declined by the coordinator"
+    notes = []
+    if r["unsupported_numbers_shown"]:
+        notes.append("Unsupported figures: " + ", ".join(r["unsupported_numbers_shown"]))
+    else:
+        notes.append("None – every figure appears in the cited sources")
+    if r["translation_missing_numbers"]:
+        notes.append("translation dropped " + ", ".join(r["translation_missing_numbers"]))
+    if r["fact_accuracy"] is not None and r["fact_accuracy"] < 1:
+        notes.append("incomplete rather than invented")
+    return "; ".join(notes)
+
+
 # --------------------------------------------------------------------- content
 def build_html(data: dict) -> str:
-    S = data["summary"]
-    R = data["results"]
+    S, R = data["summary"], data["results"]
     chunks = load_chunks(config.KB_DIR)
-    docs = {}
+    docs: dict[str, dict] = {}
     for c in chunks:
         docs.setdefault(c.source, {"title": c.title, "category": c.category, "n": 0})
         docs[c.source]["n"] += 1
-    n_ans = sum(r["status"] == "answered" for r in R)
     today = time.strftime("%B %d, %Y")
+    sub = SUBMISSION
+    P = [f"<html><head><meta charset='utf-8'><title>Session 13 Activity Report</title>"
+         f"<style>{CSS}</style></head><body>"]
 
-    parts = [f"<html><head><meta charset='utf-8'><style>{CSS}</style></head><body>"]
-
-    # ---- cover
-    parts.append(f"""
+    # ================================================================ cover
+    members = "".join(f"<tr><td>{'Group leader' if i == 0 else 'Member'}</td>"
+                      f"<td>{html.escape(n)} &nbsp;·&nbsp; ID: {html.escape(sid)}</td></tr>"
+                      for i, (n, sid) in enumerate(sub["members"]))
+    P.append(f"""
 <div class="cover">
-  <div class="kicker">SESSION 13 – CLASS ACTIVITY · TECHNICAL REPORT</div>
-  <h1>Local Multilingual RAG-Based Multi-Agent Admissions AI Assistant</h1>
-  <div class="sub">Design, implementation and evaluation of a locally hosted, Ollama-based
-  admissions assistant for English, Urdu and Roman Urdu queries</div>
+  <div class="kicker">{sub['course']} · SESSION 13 – CLASS ACTIVITY</div>
+  <h1>Development of a Local Multilingual RAG-Based Multi-Agent Admissions AI Assistant</h1>
+  <div class="sub">A locally hosted, Ollama-based assistant that answers university admissions
+  queries in English, Urdu and Roman Urdu from official admissions documents</div>
   <table>
-    <tr><td>Submitted by</td><td>______________________________</td></tr>
-    <tr><td>Roll number</td><td>______________________________</td></tr>
-    <tr><td>Course / Section</td><td>______________________________</td></tr>
-    <tr><td>Submitted to</td><td>______________________________</td></tr>
-    <tr><td>Date</td><td>{today}</td></tr>
+    {f"<tr><td>Group</td><td>{html.escape(sub['group'])}</td></tr>" if sub['group'] else ""}
+    {members}
+    <tr><td>Submission date</td><td>{today}</td></tr>
+    <tr><td>Source code</td><td>{REPO_URL}</td></tr>
   </table>
 </div>""")
 
-    # ---- contents
-    parts.append("""
+    # ================================================================ contents
+    P.append("""
 <h2>Contents</h2>
 <ol class="toc">
-<li>Introduction and Objectives</li><li>Requirements Coverage</li><li>System Architecture</li>
-<li>Knowledge Base and Offline Ingestion</li><li>RAG Retrieval Engine</li>
-<li>Multi-Agent Architecture</li><li>Multilingual Support</li>
-<li>Answer Validation, Source Attribution and Human Escalation</li>
-<li>User Interface</li><li>Testing and Evaluation</li><li>Sample Responses</li>
-<li>Limitations and Future Work</li><li>Conclusion</li>
-<li>Appendix: Setup, Project Structure and Test Cases</li>
-</ol>""")
+<li>Technical Report: System Overview, Architecture and Tools</li>
+<li>RAG Pipeline and Multi-Agent Design</li>
+<li>Multilingual Handling</li>
+<li>Test Cases and Evaluation</li>
+<li>Screenshots of the Working Prototype</li>
+<li>Demonstration Link</li>
+<li>Source Code</li>
+<li>References: Official Admissions Documents</li>
+<li>Responsible-AI Declaration</li>
+</ol>
+<p>Appendix A: Source code listing</p>""")
 
-    # ---- 1 intro
-    parts.append(f"""
-<h2>1. Introduction and Objectives</h2>
-<p>Prospective students ask the admissions office the same kinds of questions again and again:
-eligibility, fees, scholarships, test dates and deadlines. Many of them prefer to ask in Urdu or
-in Roman Urdu rather than in English. The answers already exist in official documents, but they
-are spread across prospectuses, fee notices, policy documents and FAQs.</p>
-<p>This project builds a working prototype of an admissions assistant that answers these questions
-from the official documents, in the student's own language, with references to the documents
-used. The system runs completely on a local computer through Ollama, so no paid cloud API is
-needed and no student question leaves the machine.</p>
-<p>The objectives were to:</p>
-<ul>
-<li>run an open-source language model locally with Ollama;</li>
-<li>build a complete Retrieval-Augmented Generation (RAG) pipeline: ingestion, embedding,
-vector storage, retrieval and grounded generation;</li>
-<li>implement a coordinating agent and five specialist agents;</li>
-<li>accept and answer queries in English, Urdu and Roman Urdu;</li>
-<li>ground every answer in retrieved documents with source references, and avoid hallucination;</li>
-<li>test and evaluate response accuracy, retrieval relevance, language quality and hallucinations.</li>
-</ul>""")
-
-    # ---- 2 requirements
-    req_rows = [
-        ["1. Local LLM", "Ollama serves <code>qwen2.5:3b</code> for routing, answering and translation and "
-         "<code>nomic-embed-text</code> for embeddings. All calls go to <code>localhost:11434</code>.", "✓"],
-        ["2. RAG implementation", "Ingestion (extract, clean, chunk, metadata) → embeddings → Qdrant vector "
-         "database → hybrid retrieval with reranking → grounded generation.", "✓"],
-        ["3. Multi-agent architecture", "Admissions Coordinator Agent plus Undergraduate, Graduate, Fees &amp; "
-         "Scholarships, Admission Test, and Application &amp; General Information agents.", "✓"],
-        ["4. Multilingual support", "Automatic detection of English, Urdu and Roman Urdu; queries translated "
-         "for retrieval; answers returned in the user's language.", "✓"],
-        ["5. Source-based responses", "Every answer cites numbered excerpts <code>[n]</code>; the UI lists the "
-         "document, section and similarity of each cited source.", "✓"],
-        ["6. Testing and evaluation", f"{S['cases']} test cases across three languages; automatic metrics for "
-         "accuracy, retrieval relevance, language quality and hallucinations (Section 10).", "✓"],
-    ]
-    deliv_rows = [
-        ["Working local prototype with a user-friendly interface", "Streamlit web app (<code>app.py</code>) and CLI (<code>cli.py</code>)"],
-        ["RAG-based admissions knowledge base", f"{len(docs)} documents, {len(chunks)} chunks, Qdrant index"],
-        ["Functional multi-agent architecture", "<code>assistant/coordinator.py</code>, <code>assistant/agents.py</code>"],
-        ["Demonstration of multilingual query handling", "Sections 9 and 11 (screenshots and sample answers)"],
-        ["Test cases, evaluation results and technical report", "<code>eval/test_cases.json</code>, <code>eval/results/</code>, this report"],
-    ]
-    parts.append("<h2>2. Requirements Coverage</h2>"
-                 "<p>The table below maps each key requirement of the activity to its implementation.</p>"
-                 + table(["Requirement", "Implementation", "Status"], req_rows)
-                 + "<h3>Expected deliverables</h3>" + table(["Deliverable", "Where"], deliv_rows))
-
-    # ---- 3 architecture
-    parts.append(f"""
-<h2 class="pb">3. System Architecture</h2>
+    # ================================================================ 1 technical report
+    P.append(f"""
+<h2 class="pb">1. Technical Report</h2>
+<h3>1.1 System overview</h3>
+<p>Prospective students ask an admissions office the same kinds of questions again and again:
+eligibility, fees, scholarships, admission tests and deadlines. Many prefer to ask in Urdu or
+Roman Urdu rather than English. The answers already exist in official documents, but they are
+spread across prospectuses, fee notices, policies and FAQs.</p>
+<p>This project is a working prototype of an admissions assistant that answers such questions
+from the official documents, in the student's own language, with references to the documents it
+used. It runs entirely on a local computer through Ollama, so it needs no paid cloud API and no
+student question leaves the machine. A student types a question into a web interface; the system
+detects its language, a coordinator agent routes it to the right specialist agent, the specialist
+retrieves the relevant document excerpts and asks a local language model to answer only from
+them, a validation step checks the answer against the sources, and the answer is returned in the
+student's language with its sources. Questions the documents cannot answer are passed to
+admissions staff instead of being guessed.</p>
+<h3>1.2 Architecture</h3>
 <p>The system has two parts. The <b>offline knowledge ingestion</b> pipeline turns official
 documents into searchable chunks in a vector database. The <b>online query and response flow</b>
-takes a student's question through language detection, the coordinator, one or two specialist
-agents, retrieval, grounded generation and validation, and ends either in a multilingual answer or
-in escalation to admissions staff.</p>
-<figure>{diagram()}<figcaption>Figure 1. System block diagram (as implemented).</figcaption></figure>
+takes a question through language detection, the coordinator, specialist agents, retrieval,
+grounded generation and validation, ending in a multilingual answer or in human escalation.</p>
+<figure>{diagram()}<figcaption>Figure 1. System block diagram.</figcaption></figure>
 """)
     mod_rows = [
-        ["Multilingual User Interface", "<code>app.py</code>", "Chat UI, Urdu right-to-left rendering, sources, agent trace, staff queue"],
-        ["Language Detection &amp; Query Understanding", "<code>assistant/language.py</code>", "Detects language; translates the question to English"],
-        ["Admissions Coordinator Agent", "<code>assistant/coordinator.py</code>", "Intent classification, routing, end-to-end orchestration"],
-        ["Specialist agents", "<code>assistant/agents.py</code>", "Five agents with their own scope, categories and prompts"],
-        ["RAG Retrieval Engine", "<code>assistant/retrieval.py</code>", "Qdrant dense search + BM25, RRF fusion, reranking"],
-        ["Ollama Local LLM", "<code>assistant/llm.py</code>", "Chat and embedding calls to the local Ollama server"],
-        ["Answer Validation &amp; Source Attribution", "<code>assistant/validation.py</code>", "Citation, number and translation checks"],
-        ["Human Escalation", "<code>assistant/escalation.py</code>", "Staff review queue (JSON Lines)"],
-        ["Document Ingestion", "<code>assistant/ingest.py</code>", "Extract, clean, chunk, add metadata, embed, persist"],
-        ["Vector Database", "<code>assistant/retrieval.py</code>, <code>data/vector_store/</code>", "Embedded Qdrant collection, cosine distance"],
+        ["Multilingual User Interface", "<code>app.py</code>"],
+        ["Language Detection &amp; Query Understanding", "<code>assistant/language.py</code>"],
+        ["Admissions Coordinator Agent", "<code>assistant/coordinator.py</code>"],
+        ["Specialist agents (5)", "<code>assistant/agents.py</code>"],
+        ["RAG Retrieval Engine (hybrid search, reranking)", "<code>assistant/retrieval.py</code>"],
+        ["Ollama Local LLM", "<code>assistant/llm.py</code>"],
+        ["Answer Validation &amp; Source Attribution", "<code>assistant/validation.py</code>"],
+        ["Human Escalation", "<code>assistant/escalation.py</code>"],
+        ["Document Ingestion (extract, clean, chunk, metadata) and Embeddings", "<code>assistant/ingest.py</code>"],
+        ["Vector Database", "Qdrant collection in <code>assistant/retrieval.py</code>; index files in <code>data/vector_store/</code>"],
     ]
-    parts.append("<h3>Mapping of diagram components to code</h3>"
-                 + table(["Component", "Module", "Responsibility"], mod_rows))
-    stack_rows = [
-        ["Language model", f"<code>{S['chat_model']}</code> via Ollama", "Runs on CPU; reliable instruction following and JSON output"],
-        ["Embedding model", f"<code>{S['embed_model']}</code> via Ollama", "768-dimensional, fast, strong retrieval quality"],
-        ["Vector database", "Qdrant (embedded mode)", "No separate server; cosine similarity search"],
-        ["Keyword search", "BM25 (implemented in the project)", "Matches exact terms such as CUT-AT, BBA, PKR"],
-        ["PDF extraction", "pypdf", "Text extraction from PDF documents"],
-        ["User interface", "Streamlit", "Chat interface with minimal code"],
-        ["Language / runtime", "Python 3.14, NumPy, Requests", "Lightweight, open source"],
+    P.append("<p>Each block of the diagram is implemented as its own module:</p>"
+             + table(["Diagram component", "Implementation"], mod_rows))
+    tool_rows = [
+        ["Local LLM runtime", "Ollama 0.12", "Serves all models locally on <code>localhost:11434</code>"],
+        ["Language model", f"<code>{S['chat_model']}</code> (Qwen 2.5, 3B, Apache-2.0)",
+         "Intent classification, grounded answers, translation; runs on CPU"],
+        ["Embedding model", f"<code>{S['embed_model']}</code> (768-d)", "Document and query embeddings"],
+        ["Vector database", "Qdrant (<code>qdrant-client</code>, embedded mode)", "Cosine-similarity search without a separate server"],
+        ["Keyword search", "BM25 (implemented in the project)", "Exact matching of codes such as CUT-AT, BBA, PKR"],
+        ["Agent framework", "Custom Python coordinator + specialist agents",
+         "Fixed, transparent pipeline; every step is visible in the UI trace"],
+        ["Document extraction", "pypdf", "Text extraction from PDF documents"],
+        ["User interface", "Streamlit", "Chat interface and staff review queue"],
+        ["Supporting libraries", "Python 3.14, NumPy, Requests", "Numerics and HTTP calls to Ollama"],
     ]
-    parts.append("<h3>Technology stack</h3>" + table(["Layer", "Technology", "Reason"], stack_rows))
+    P.append("<h3>1.3 Open-source tools used</h3>" + table(["Purpose", "Tool", "Role"], tool_rows))
+    P.append("""<p>ChromaDB was considered for the vector database but does not install on Python 3.14
+(it requires an older NumPy release), so Qdrant's embedded mode was used instead. A dedicated
+agent framework such as LangGraph was not needed: the flow is a fixed pipeline with one branch
+(answer or escalate), and writing it directly keeps every step visible and easy to test. The same
+design maps one-to-one onto a LangGraph state graph if the system grows.</p>""")
+    req_rows = [
+        ["Local LLM", "Ollama serves the language and embedding models; no cloud API is used."],
+        ["RAG implementation", "Ingestion → embedding → Qdrant storage → hybrid retrieval → grounded generation (Section 2)."],
+        ["Multi-agent architecture", "Coordinator plus five specialist agents (Section 2.6–2.7)."],
+        ["Multilingual support", "English, Urdu and Roman Urdu detected and answered (Section 3)."],
+        ["Source-based responses", "Numbered citations in every answer; sources listed in the UI (Sections 2.8, 5)."],
+        ["Testing and evaluation", f"{S['cases']} test queries; accuracy, retrieval, language and hallucination metrics (Section 4)."],
+    ]
+    P.append("<h3>1.4 Requirements coverage</h3>" + table(["Key requirement", "How it is met"], req_rows))
 
-    # ---- 4 KB
+    # ================================================================ 2 RAG + agents
     doc_rows = [[html.escape(d["title"]), f"<code>{src}</code>", d["category"], str(d["n"])]
                 for src, d in docs.items()]
-    parts.append(f"""
-<h2 class="pb">4. Knowledge Base and Offline Ingestion</h2>
-<p>The knowledge base contains official-style admissions documents for <i>Crescent University of
-Technology (CUT)</i>. CUT is a fictional institution: the documents were prepared as realistic
-sample data for this prototype, and they can be replaced with a real university's documents
-without changing any code. They cover every type of source named in the activity: prospectuses,
-admission policies, eligibility criteria, fee structures, scholarship information, admission test
-guidelines, FAQs and the academic calendar. Facts are kept consistent across documents (for
-example, the CUT-AT passing mark of 50% appears identically in the prospectus and the test
-guidelines), which makes automatic checking of answers possible.</p>
-{table(["Document", "File", "Category", "Chunks"], doc_rows)}
-<h3>Ingestion pipeline</h3>
-<ol>
-<li><b>Extract.</b> Markdown and text files are read directly; PDF files are read with pypdf.
-The admission policies document is a PDF to demonstrate this path.</li>
-<li><b>Clean.</b> Extracted text is normalised: trailing padding is removed, lines that were
-hard-wrapped inside a paragraph are rejoined, hyphenated line breaks are repaired, and bullet
-lists keep their layout.</li>
-<li><b>Chunk.</b> Documents are split by section heading (Markdown <code>##</code> headings, or headings
-detected from the layout of PDFs). Sections longer than {config.CHUNK_MAX_CHARS} characters are split
-on paragraph boundaries with one paragraph of overlap. Section-based chunks keep a rule and its
-exceptions together, which is important for admissions policy text.</li>
-<li><b>Metadata.</b> Every chunk stores its source file, document title, section heading and
-category. The category comes from the document's front matter, or from <code>metadata.json</code>
-for PDFs, and links the chunk to the specialist agent that owns it.</li>
-<li><b>Embed.</b> Chunks are embedded with <code>{S['embed_model']}</code>, using its
-<code>search_document:</code> and <code>search_query:</code> task prefixes. The document title and section
-heading are embedded together with the body text.</li>
-<li><b>Store.</b> Vectors and metadata are saved to <code>data/vector_store/</code> and loaded into a
-Qdrant collection at start-up. A fingerprint of the document folder is stored with the index, so the
-index is rebuilt automatically whenever a document is added or changed.</li>
-</ol>
-<p>Result: {len(docs)} documents produce {len(chunks)} chunks; the full index is built in about six
-seconds on the test machine.</p>""")
-
-    # ---- 5 retrieval
-    parts.append(f"""
-<h2>5. RAG Retrieval Engine</h2>
-<p>Retrieval combines semantic and keyword search, because each fails in different cases. Dense
-embeddings find paraphrases (“withdraw” ↔ “refund policy”), while keyword search is better for
-exact codes and names such as <i>CUT-AT</i>, <i>BBA</i> or <i>GAT-General</i>.</p>
-<ol>
-<li><b>Query processing.</b> The (English) query is embedded once and tokenised for BM25 with
-stop-words removed.</li>
-<li><b>Hybrid search.</b> The top 12 chunks by cosine similarity are taken from Qdrant and the top 12
-by BM25 score from the keyword index.</li>
-<li><b>Fusion.</b> The two ranked lists are merged with Reciprocal Rank Fusion (k = 60).</li>
-<li><b>Reranking.</b> The fused candidates are rescored as
-<code>dense similarity + 0.15 × normalised BM25 + {config.CATEGORY_BOOST} if the chunk belongs to the agent's own
-categories</code>. The top {config.TOP_K} chunks are passed to the agent.</li>
-<li><b>Relevance floor.</b> If the best chunk's similarity is below {config.MIN_SIMILARITY}, the agent does not
-call the language model at all and reports that the information is not available.</li>
-</ol>
-<p>The category boost is deliberately small: it breaks ties in favour of the agent's own
-documents but never hides a highly relevant chunk from another category. This makes the system
-robust to routing mistakes (for example, a hostel-fee question sent to the general agent still
-retrieves the fee structure).</p>""")
-
-    # ---- 6 agents
     ag_rows = [[s.name, html.escape(s.scope), ", ".join(sorted(s.categories))] for s in SPECIALISTS.values()]
-    parts.append(f"""
-<h2 class="pb">6. Multi-Agent Architecture</h2>
-<h3>6.1 Admissions Coordinator Agent</h3>
-<p>The coordinator owns the whole flow: it calls language detection, classifies the intent, picks
-the specialist agents, merges their answers, runs validation and decides between answering and
-escalating. Intent classification uses two tiers:</p>
-<ul>
-<li><b>Keyword tier.</b> Every specialist has weighted trigger phrases (for example <i>fee, tuition,
-refund, scholarship</i> → Fees &amp; Scholarships; <i>CUT-AT, syllabus, passing marks</i> → Admission
-Test). If one agent clearly wins, the query is routed immediately with no language-model call. When
-a second agent also has strong evidence, both are used.</li>
-<li><b>LLM tier.</b> Ambiguous questions are sent to the language model with a description of each
-agent and a few examples. It returns JSON with <code>in_scope</code>, <code>agents</code> and <code>reason</code>. It can
-choose up to two agents, or mark the question as out of scope (for example weather or cricket).
-If the output cannot be parsed, the coordinator falls back to the best keyword match.</li>
-</ul>
-<p>When two agents answer, the coordinator gives the retrieved excerpts global citation numbers, so
-the combined answer never contains conflicting <code>[n]</code> references.</p>
-<h3>6.2 Specialist agents</h3>
-{table(["Agent", "Scope", "Document categories"], ag_rows)}
-<p>Each specialist retrieves with a bias toward its own categories and then asks the language model
-to answer <i>only</i> from the numbered excerpts. The agent prompt requires: no invented numbers,
-dates or policies; using only excerpts about exactly what was asked (for instance, ignoring MS
-rules for a PhD question); a citation at the end of each sentence or bullet; at most 100 words; and
-the exact reply <code>NOT_FOUND</code> when the excerpts do not contain the answer.</p>""")
-
-    # ---- 7 multilingual
-    parts.append("""
-<h2>7. Multilingual Support</h2>
-<h3>7.1 Language detection</h3>
-<ul>
-<li><b>Urdu</b> is detected when more than 30% of the letters are in the Arabic/Urdu Unicode blocks.</li>
-<li><b>Roman Urdu</b> is detected with a lexicon of about 150 frequent Roman Urdu words and spelling
-variants (<i>kya, hai, kitni, kaise, chahiye, milegi, ke liye …</i>). Spellings that are also common
-English words (<i>the, main, me, to, pass</i>) are excluded, so ordinary English sentences are not
-misclassified.</li>
-<li>Everything else is treated as <b>English</b>.</li>
-</ul>
-<h3>7.2 Translate–retrieve–answer–translate</h3>
-<p>The documents are in English, and the embedding model is strongest in English. Urdu and Roman
-Urdu questions are therefore translated into English first (with few-shot examples that keep
-program names, test names and numbers unchanged), retrieval and generation run in English, and the
-validated answer is translated back into the user's language. This design has two advantages:
-retrieval quality is the same for all three languages, and validation runs on the English answer,
-where numbers and citations can be checked reliably. After translation, a final check confirms
-that every figure in the English answer is still present in the translation. The user interface
-always shows the verified English answer next to the translated one.</p>""")
-
-    # ---- 8 validation
-    parts.append("""
-<h2>8. Answer Validation, Source Attribution and Human Escalation</h2>
-<p>A small local model can produce fluent but wrong answers, so the system uses several layers
-of protection against hallucination:</p>
+    P.append(f"""
+<h2 class="pb">2. RAG Pipeline and Multi-Agent Design</h2>
+<h3>2.1 Ingestion</h3>
+<p>The knowledge base (Section 8) contains {len(docs)} official admissions documents in Markdown and
+PDF. Ingestion runs in four steps:</p>
 <ol>
-<li><b>Scope check</b> — the coordinator declines questions unrelated to admissions.</li>
-<li><b>Relevance floor</b> — no generation when nothing relevant is retrieved.</li>
-<li><b>Grounded prompting</b> — answers must cite excerpts, or reply <code>NOT_FOUND</code>.</li>
-<li><b>Deterministic validation</b> of every draft answer:
-  <ul><li>it cites at least one source, and only sources that were actually retrieved;</li>
-  <li>every multi-digit number in it (fees, dates, percentages, marks) appears in the retrieved
-  text — a wrong amount or date is the most harmful error in an admissions context.</li></ul></li>
-<li><b>Translation check</b> — the translation must keep every number from the English answer.</li>
+<li><b>Extract</b> – Markdown and text files are read directly; PDFs are read with pypdf.</li>
+<li><b>Clean</b> – padding is removed, lines hard-wrapped inside a paragraph are rejoined,
+hyphenated line breaks are repaired and bullet lists keep their layout.</li>
+<li><b>Chunk</b> – documents are split by section heading (Markdown headings, or headings detected
+from the layout of PDFs). Sections longer than {config.CHUNK_MAX_CHARS} characters are split on paragraph
+boundaries with one paragraph of overlap, so a rule and its exceptions stay together.</li>
+<li><b>Metadata</b> – each chunk records its source file, document title, section heading and
+category. The category links the chunk to the specialist agent that owns it.</li>
 </ol>
-<p>Answers that pass are shown with their sources (document title, section, file name and
-similarity score). Questions that the documents do not cover, and drafts that fail validation, are
-not shown to the student. Instead, the student receives a polite message with a ticket number, and
-the case is added to the <b>staff review queue</b> with the original question, its English
-interpretation, the routing decision, the blocked draft and the reason. Staff can write a reply and
-mark the ticket as resolved from the same web interface.</p>
-<p>A measurement made during development shows why these layers are needed: off-topic questions
-such as “What is the weather in Lahore today?” still reach cosine similarities of 0.60–0.73 against
-admissions chunks, while genuine questions score 0.65–0.88. A similarity threshold alone cannot
-separate the two.</p>""")
+{table(["Document", "File", "Category", "Chunks"], doc_rows)}
+<h3>2.2 Embedding</h3>
+<p>Each chunk is embedded with <code>{S['embed_model']}</code> through Ollama, together with its document
+title and section heading, using the model's <code>search_document:</code> prefix (queries use
+<code>search_query:</code>). The {len(chunks)} chunks are embedded in about six seconds on CPU.</p>
+<h3>2.3 Storage</h3>
+<p>Vectors and metadata are saved to <code>data/vector_store/</code> and loaded into a Qdrant collection
+(cosine distance) at start-up. A fingerprint of the document folder is stored with the index, so
+adding or editing a document triggers an automatic rebuild; the UI also has a rebuild button.</p>
+<h3>2.4 Retrieval</h3>
+<p>Retrieval is hybrid, because semantic and keyword search fail in different cases: embeddings
+match paraphrases (“withdraw” ↔ “refund policy”), while keyword search is better for exact codes
+such as <i>CUT-AT</i> or <i>GAT-General</i>.</p>
+<ol>
+<li>The top 12 chunks are taken from Qdrant by cosine similarity and the top 12 by BM25 score.</li>
+<li>The two lists are merged with Reciprocal Rank Fusion (k = 60).</li>
+<li>Candidates are reranked by <code>similarity + 0.15 × normalised BM25 + {config.CATEGORY_BOOST}</code> for chunks in
+the agent's own categories; the top {config.TOP_K} go to the agent.</li>
+<li>If the best similarity is below {config.MIN_SIMILARITY}, no answer is generated.</li>
+</ol>
+<h3>2.5 Generation</h3>
+<p>The specialist sends the numbered excerpts and the question to <code>{S['chat_model']}</code> (temperature 0.1,
+output capped at {config.MAX_OUTPUT_TOKENS} tokens). The prompt requires the model to use only the excerpts, to
+use only excerpts about exactly what was asked, to cite an excerpt number at the end of every
+sentence or bullet, to stay under 100 words, and to reply exactly <code>NOT_FOUND</code> when the excerpts
+do not contain the answer.</p>
+<h3>2.6 Admissions Coordinator Agent</h3>
+<p>The coordinator runs the whole online flow and classifies intent in two tiers. Clear questions
+are routed by weighted keywords with no model call (important on a CPU-only machine). Ambiguous
+questions go to the language model, which returns JSON with <code>in_scope</code>, <code>agents</code> and
+<code>reason</code>; it can pick up to two agents or declare the question out of scope. When two agents
+answer, the coordinator assigns global citation numbers so the combined answer has no conflicting
+references.</p>
+<h3>2.7 Specialized agents</h3>
+{table(["Agent", "Scope", "Categories"], ag_rows)}
+<h3>2.8 Answer validation, source attribution and escalation</h3>
+<p>Every draft answer is checked before it is shown: it must cite at least one source and only
+sources that were retrieved, and every multi-digit number in it (fees, dates, percentages, marks)
+must appear in the retrieved text. After translation, a second check confirms no figure was lost.
+Answers that pass are shown with their sources (document, section, file and similarity). Drafts
+that fail, and admissions questions the documents do not cover, are not shown; the student gets a
+ticket number and the case goes to the staff review queue with the question, routing, blocked draft
+and reason. During development, off-topic questions such as “What is the weather in Lahore?” still
+reached similarities of 0.60–0.73 against admissions chunks (genuine questions: 0.65–0.88), which is
+why scope checking, grounded prompting and validation are all needed in addition to a similarity
+threshold.</p>""")
 
-    # ---- 9 UI
-    parts.append('<h2 class="pb">9. User Interface</h2>'
-                 "<p>The Streamlit interface has two tabs: <b>Ask Admissions</b> for students and <b>Staff "
-                 "review queue</b> for admissions staff. The sidebar shows the knowledge-base status, lets the "
-                 "user switch the answering and translation models among those installed in Ollama, rebuild "
-                 "the index, and try example questions in all three languages. While a question is being "
-                 "processed, each step of the agent pipeline is shown live.</p>")
-    parts.append(img("01_home.png", "Figure 2. Main screen with settings, knowledge-base status and example questions."))
-    parts.append(img("02_english.png", "Figure 3. English query answered by the Fees &amp; Scholarships Agent with cited sources."))
-    parts.append(img("03_trace.png", "Figure 4. Agent trace: detected language, query understanding, routing decision, validation result and timings."))
-    parts.append(img("04_urdu.png", "Figure 5. Urdu query: answer rendered right-to-left, with the verified English answer available."))
-    parts.append(img("05_roman_urdu.png", "Figure 6. Roman Urdu query answered in Roman Urdu."))
-    parts.append(img("06_out_of_scope.png", "Figure 7. Out-of-scope question politely declined by the coordinator."))
-    parts.append(img("07_not_found.png", "Figure 8. Admissions question not covered by the documents: no answer is invented; the question is escalated with a ticket number."))
-    parts.append(img("08_staff_queue.png", "Figure 9. Staff review queue showing an escalated question, its routing and the reason for escalation."))
+    # ================================================================ 3 multilingual
+    ml_rows = [
+        ["English", "Default when neither rule below applies", "Used as is", "Validated English answer"],
+        ["Urdu", "More than 30% of letters in the Arabic/Urdu Unicode blocks",
+         "Translated to English with few-shot examples", "Translated into Urdu script; shown right-to-left"],
+        ["Roman Urdu", "Lexicon of ~150 common Roman Urdu words (kya, hai, kitni, kaise, chahiye, milegi…); "
+         "spellings that are also English words (the, main, me, to) excluded",
+         "Translated to English with few-shot examples", "Translated into Roman Urdu (Latin script)"],
+    ]
+    P.append(f"""
+<h2 class="pb">3. Multilingual Handling</h2>
+<p>All three languages share one pipeline: <b>detect → translate the question to English →
+retrieve and answer in English → validate → translate the answer back</b>.</p>
+{table(["Language", "How it is detected", "Query handling", "Answer"], ml_rows)}
+<p><b>Why translate the query first?</b> The documents are in English and the embedding model is
+strongest in English, so retrieving with an English question gives the same retrieval quality for
+all three languages. In the evaluation the expected document was retrieved for every Urdu and Roman
+Urdu question where one was expected.</p>
+<p><b>Why answer in English first?</b> Validation runs on the English answer, where numbers and
+citations can be checked reliably. The translation prompts keep every number, amount, date,
+program name, test name and citation marker unchanged, and a final check confirms that no figure
+was dropped. The interface always shows the validated English answer next to the translation, so
+the student can confirm the facts.</p>
+<p><b>Example.</b> “BS computer science ki fees kitni hai?” is detected as Roman Urdu, understood as
+“What is the fee for BS Computer Science?”, routed to the Fees &amp; Scholarships Agent, answered from
+the fee structure document as PKR 145,000 per semester with a citation, validated, and returned in
+Roman Urdu.</p>""")
 
-    # ---- 10 evaluation
-    kpis = [("Language detection", S["language_detection_accuracy"]),
-            ("Routing accuracy", S["routing_accuracy"]),
+    # ================================================================ 4 evaluation
+    kpis = [("Routing accuracy", S["routing_accuracy"]),
             (f"Retrieval Hit@{S['top_k']}", S["retrieval_hit_at_k"]),
-            ("Retrieval MRR", S["retrieval_mrr"]),
             ("Answer fact accuracy", S["answer_fact_accuracy"]),
-            ("Correct answer / decline behaviour", S["behaviour_accuracy"]),
+            ("Hallucinated answers", str(S["hallucinated_answers_on_refusal_cases"])),
+            ("Language detection", S["language_detection_accuracy"]),
+            ("Retrieval MRR", S["retrieval_mrr"]),
             ("Reply in user's language", S["output_language_match"]),
-            ("Avg. response time (CPU)", f"{S['avg_latency_s']} s")]
+            ("Avg. time per query (CPU)", f"{S['avg_latency_s']} s")]
     kpi_html = "".join(f'<div class="kpi"><div class="v">{v}</div><div class="l">{l}</div></div>' for l, v in kpis)
+    rows, n_correct, n_cited = [], 0, 0
+    for i, r in enumerate(R, 1):
+        ok, why = correctness(r)
+        n_correct += ok
+        docs_cited = cited_docs(r)
+        n_cited += bool(docs_cited)
+        q = (f'<div class="urdu">{html.escape(r["question"])}</div>' if r["language"] == "ur"
+             else html.escape(r["question"]))
+        ans = lang_div(r["answer"], r["language"])
+        if r["language"] != "en" and r["status"] == "answered":
+            ans += f'<div class="en-sm"><b>English (validated):</b> {esc(r["answer_en"])}</div>'
+        src = ("<span class='ok'>Yes</span><br>" + "<br>".join(f"<code>{d}</code>" for d in docs_cited)
+               if docs_cited else ("–" if r["status"] != "answered" else "<span class='bad'>No</span>"))
+        rows.append([f"<b>{r['id']}</b>", f"{q}<div class='lang'>{LANG[r['language']]}</div>", ans,
+                     f"{mark(ok)} {why}", src, hallucination_note(r)])
+    answered = sum(r["status"] == "answered" for r in R)
     metric_rows = [
-        ["Language detection accuracy", "Detected language equals the test case language", S["language_detection_accuracy"]],
-        ["Routing accuracy", "Coordinator selected at least one expected agent", S["routing_accuracy"]],
-        [f"Retrieval Hit@{S['top_k']}", "An expected source document is among the retrieved chunks", S["retrieval_hit_at_k"]],
-        ["Retrieval MRR", "Mean reciprocal rank of the first relevant chunk", S["retrieval_mrr"]],
-        [f"Retrieval precision@{S['top_k']}", "Share of retrieved chunks that come from an expected document", S["retrieval_precision_at_k"]],
-        ["Answer fact accuracy", "Expected key facts (amounts, dates, thresholds) present in the answer", S["answer_fact_accuracy"]],
-        ["Behaviour accuracy", "Answered when it should, declined/escalated when it should", S["behaviour_accuracy"]],
-        ["Hallucinated answers on unanswerable questions", "Questions without an answer in the documents that were answered anyway", str(S["hallucinated_answers_on_refusal_cases"])],
-        ["Drafts blocked by the validator", "Draft answers stopped and escalated by validation", str(S["drafts_blocked_by_validator"])],
-        ["Unsupported numbers in shown answers", "Answers shown to the student containing a number not in the sources", str(S["unsupported_numbers_in_shown_answers"])],
-        ["Reply language match (all / non-English)", "Final reply is in the user's language and script", f"{S['output_language_match']} / {S['output_language_match_non_english']}"],
-        ["Translations that dropped a number", "Translated answers missing a figure from the English answer", str(S["translations_dropping_numbers"])],
-        ["Average response time", "End-to-end, CPU-only (Intel Core i7-9750H, 16 GB RAM)",
+        ["Correct responses", f"{n_correct} / {len(R)}"],
+        ["Answers that cite a source", f"{n_cited} / {answered} answered queries"],
+        ["Language detection accuracy", S["language_detection_accuracy"]],
+        ["Routing accuracy (expected agent chosen)", S["routing_accuracy"]],
+        [f"Retrieval Hit@{S['top_k']} / MRR / precision@{S['top_k']}",
+         f"{S['retrieval_hit_at_k']} / {S['retrieval_mrr']} / {S['retrieval_precision_at_k']}"],
+        ["Answer fact accuracy (expected key facts present)", S["answer_fact_accuracy"]],
+        ["Answer-or-decline behaviour accuracy", S["behaviour_accuracy"]],
+        ["Hallucinated answers on unanswerable questions", str(S["hallucinated_answers_on_refusal_cases"])],
+        ["Shown answers with a figure not in the sources", str(S["unsupported_numbers_in_shown_answers"])],
+        ["Drafts blocked by the validator", str(S["drafts_blocked_by_validator"])],
+        ["Reply in the user's language (all / Urdu + Roman Urdu)",
+         f"{S['output_language_match']} / {S['output_language_match_non_english']}"],
+        ["Translations that dropped a figure", str(S["translations_dropping_numbers"])],
+        ["Average response time (Intel i7-9750H, 16 GB RAM, CPU only)",
          f"{S['avg_latency_s']} s (" + ", ".join(f"{LANG[k]} {v} s" for k, v in S["avg_latency_by_language_s"].items()) + ")"],
     ]
-    case_rows = []
-    for r in R:
-        facts = "–" if r["fact_accuracy"] is None else f"{len(r['facts_found'])}/{len(r['facts_expected'])}"
-        hit = None if r["retrieval"] is None else r["retrieval"]["hit"]
-        case_rows.append([r["id"], LANG[r["language"]], html.escape(r["question"]) if r["language"] != "ur"
-                          else f'<span class="urdu">{html.escape(r["question"])}</span>',
-                          ", ".join(AGENT[a].replace(" Agent", "") for a in r["agents"]),
-                          mark(r["routing_ok"]), mark(hit), facts, mark(r["behaviour_ok"]),
-                          mark(r["output_language_ok"]), r["status"].replace("_", " "),
-                          f"{r['timings'].get('total', 0):.0f}"])
-    parts.append(f"""
-<h2 class="pb">10. Testing and Evaluation</h2>
-<h3>10.1 Method</h3>
-<p>The system was tested with {S['cases']} admissions queries: {sum(r['language']=='en' for r in R)} in English,
+    P.append(f"""
+<h2 class="pb">4. Test Cases and Evaluation</h2>
+<h3>4.1 Method</h3>
+<p>The system was tested with {len(R)} admissions queries: {sum(r['language']=='en' for r in R)} in English,
 {sum(r['language']=='ur' for r in R)} in Urdu and {sum(r['language']=='roman_ur' for r in R)} in Roman Urdu. They cover all five
-specialist areas, a question that needs two agents, questions answered only by the PDF document,
-questions about things the documents do not contain (an MBBS program, a swimming pool), and
-questions with nothing to do with admissions. For each case the test file records the expected
-agents, the expected source documents, the key facts the answer must contain and whether the
-system should answer or decline. The evaluation script (<code>eval/evaluate.py</code>) runs every
-query through the full pipeline and computes the metrics automatically.</p>
-<p>Configuration: answering model <code>{S['chat_model']}</code>, translation model <code>{S['translate_model']}</code>,
-embeddings <code>{S['embed_model']}</code>, top-k = {S['top_k']}, run on a CPU-only laptop (Intel Core i7-9750H,
-16 GB RAM, no GPU acceleration).</p>
-<h3>10.2 Results</h3>
+specialist areas, a question that needs two agents, questions answerable only from the PDF document,
+admissions questions the documents do not cover (an MBBS program, a swimming pool) and questions
+unrelated to admissions. For every query the test file records the expected agent(s), the expected
+source document(s), the key facts a correct answer must contain, and whether the system should answer
+or decline. The evaluation script runs each query through the complete pipeline and scores it
+automatically; the answers were also reviewed manually for language quality.</p>
+<p>Configuration: language model <code>{S['chat_model']}</code>, embeddings <code>{S['embed_model']}</code>, top-k {S['top_k']},
+Ollama on a CPU-only laptop.</p>
+<h3>4.2 Summary of results</h3>
 <div class="kpis">{kpi_html}</div>
-{table(["Metric", "Definition", "Result"], metric_rows)}
-<h3>10.3 Per-case results</h3>
-{table(["ID", "Lang.", "Question", "Routed to", "Route", "Retr.", "Facts", "Behav.", "Lang. out", "Status", "Time (s)"], case_rows)}
-{analysis_section(S, R)}""")
-
-    # ---- 11 samples
-    parts.append('<h2 class="pb">11. Sample Responses</h2>'
-                 "<p>The complete responses produced during the evaluation run are reproduced below, exactly "
-                 "as the system returned them. For Urdu and Roman Urdu questions, the validated English answer "
-                 "is shown underneath the translated reply.</p>")
-    for r in R:
-        head = (f"<b>{r['id']}</b> · {LANG[r['language']]} · routed to "
-                f"{', '.join(AGENT[a] for a in r['agents'])} · status: {r['status'].replace('_', ' ')} · "
-                f"{r['timings'].get('total', 0):.0f} s")
-        srcs = sorted({x['source'] for x in r['retrieved'][:2]}) if r["status"] == "answered" else []
-        if srcs:
-            head += " · top sources: " + ", ".join(f"<code>{s}</code>" for s in srcs)
-        block = (f'<div class="qa"><div class="head">{head}</div>'
-                 f'<div class="q">{lang_div(r["question"], r["language"])}</div>'
-                 f'<div class="a">{lang_div(r["answer"], r["language"])}</div>')
-        if r["language"] != "en" and r["status"] == "answered":
-            block += f'<div class="en"><b>Validated English answer:</b><br>{esc(r["answer_en"])}</div>'
-        parts.append(block + "</div>")
-
-    # ---- 12 limitations
-    parts.append(f"""
-<h2 class="pb">12. Limitations and Future Work</h2>
+{table(["Measure", "Result"], metric_rows)}
+<h3>4.3 Results table</h3>
+<p><i>Correct</i> means the answer contains every expected key fact, or the system correctly declined.
+<i>Source cited</i> lists the documents referenced by the answer's citations.</p>
+<div class="results">{table(["#", "Query and language", "Answer", "Correct", "Source cited", "Hallucination notes"], rows)}</div>
+{analysis_section(S, R)}
+<h3>4.5 Limitations and future work</h3>
 <ul>
-<li><b>Urdu generation quality.</b> The 3-billion-parameter model understands Urdu and Roman Urdu
-questions well, but its written Urdu is often unnatural and sometimes uses Persian or Hindi
-vocabulary. Numbers and citations are protected by validation, and the verified English answer is
-always shown, but the wording can still mislead. A larger multilingual model (for example Gemma 3
-4B or Qwen 2.5 7B) can be selected as the translation model from the sidebar without code changes.</li>
-<li><b>Speed on CPU.</b> On a laptop without GPU acceleration a query takes about {S['avg_latency_s']} seconds on
-average, mainly spent reading the retrieved context and translating. A GPU or Apple-silicon
-machine would be several times faster; streaming the answer would also improve the perceived speed.</li>
-<li><b>Validation scope.</b> The validator checks numbers and citations, but not whether a correct
-number is attached to the correct program (for example an MS rule quoted for a PhD question). The
-agent prompt reduces this, and an LLM-based or entailment-based checker could catch it.</li>
-<li><b>English embedding model.</b> Retrieval depends on translating the question first. A
-multilingual embedding model such as BGE-M3 would allow direct retrieval in Urdu and remove one
-translation step.</li>
-<li><b>Single-turn questions.</b> Each question is handled on its own; follow-up questions such as
-“and for MS?” do not use earlier turns. Adding a conversation-aware query rewriter is a natural
-next step.</li>
-<li><b>Sample data.</b> The knowledge base describes a fictional university. Deploying for a real
-institution requires its official documents, a review of the categories, and staff ownership of the
-escalation queue.</li>
-</ul>""")
+<li><b>Urdu wording.</b> The 3B model understands Urdu and Roman Urdu questions well, but its written
+Urdu is often unnatural and sometimes borrows Persian or Hindi words. Facts are protected by
+validation and the English answer is always shown, but a larger multilingual model (for example
+Gemma 3 4B or Qwen 2.5 7B) would read better; it can be selected in the sidebar without code changes.</li>
+<li><b>Speed.</b> About {S['avg_latency_s']} s per query on a CPU-only laptop, mostly spent reading the context and
+translating. A GPU, streaming output or a smaller context would reduce this.</li>
+<li><b>Validation scope.</b> The validator checks figures and citations but not whether a correct figure
+is attached to the correct program; an entailment-based checker could add this.</li>
+<li><b>Single-turn.</b> Follow-up questions (“and for MS?”) do not use earlier turns yet.</li>
+<li><b>Sample data.</b> The documents describe a fictional university; a real deployment needs the
+institution's own documents and staff ownership of the escalation queue.</li>
+</ul>
+<h3>4.6 Conclusion</h3>
+<p>The prototype implements the planned architecture end to end and runs entirely on local hardware.
+It reached {S['routing_accuracy']} routing accuracy, {S['retrieval_hit_at_k']} retrieval Hit@{S['top_k']} and {S['answer_fact_accuracy']} answer fact
+accuracy, and gave {S['hallucinated_answers_on_refusal_cases']} invented answers to questions the documents cannot answer. It shows that
+local generative AI, retrieval-augmented generation, multilingual processing and multi-agent
+coordination can be combined into a practical, reliable and low-cost admissions assistant.</p>""")
 
-    # ---- 13 conclusion
-    parts.append(f"""
-<h2>13. Conclusion</h2>
-<p>The project delivers a working, fully local admissions assistant that follows the planned
-architecture end to end: documents are ingested, cleaned, chunked and embedded into a Qdrant
-vector database; a coordinator agent detects the language, understands the question and routes it
-to specialist agents; hybrid retrieval supplies the relevant excerpts; a local Ollama model writes
-grounded, cited answers; and a validation step decides whether the answer is shown in the
-student's language or escalated to staff. In evaluation the system reached {S['routing_accuracy']} routing
-accuracy, {S['retrieval_hit_at_k']} retrieval Hit@{S['top_k']} and {S['answer_fact_accuracy']} answer fact accuracy, with
-{S['hallucinated_answers_on_refusal_cases']} hallucinated answers on questions the documents cannot answer. The main remaining weakness
-is the fluency of Urdu output from a small CPU-friendly model, which can be addressed by switching
-to a larger multilingual model. The prototype shows that local generative AI, RAG, multilingual
-NLP and multi-agent collaboration can be combined into a practical, reliable and low-cost
-admissions assistance system.</p>""")
+    # ================================================================ 5 screenshots
+    P.append('<h2 class="pb">5. Screenshots of the Working Prototype</h2>'
+             "<p>All screenshots were taken from the running prototype on the local machine.</p>")
+    for name, cap in [
+        ("01_home.png", "Main screen: settings, knowledge-base status and example questions in three languages."),
+        ("02_english.png", "English query: answer from the Fees &amp; Scholarships Agent with the cited source document and section."),
+        ("03_urdu.png", "Urdu query: answer shown right-to-left, with the cited source and the validated English answer."),
+        ("04_roman_urdu.png", "Roman Urdu query: answer in Roman Urdu with its cited source."),
+        ("05_trace.png", "Agent trace: detected language, query understanding, routing decision, validation and timings."),
+        ("06_out_of_scope.png", "A question unrelated to admissions is declined by the coordinator."),
+        ("07_not_found.png", "An admissions question the documents do not cover: no answer is invented and a ticket is raised."),
+        ("08_staff_queue.png", "Staff review queue with the escalated question, routing decision and reason."),
+    ]:
+        P.append(img(name, cap))
 
-    # ---- appendix
-    tc = json.loads((ROOT / "eval" / "test_cases.json").read_text(encoding="utf-8"))
-    tc_rows = [[c["id"], LANG[c["language"]],
-                f'<span class="urdu">{html.escape(c["question"])}</span>' if c["language"] == "ur" else html.escape(c["question"]),
-                ", ".join(c["expected_agents"]), ", ".join(c["expected_sources"]) or "–",
-                ", ".join(c["expected_facts"]) or "–", c["expected_status"]] for c in tc]
-    parts.append(f"""
-<h2 class="pb">Appendix A. Setup and Running</h2>
+    # ================================================================ 6 demo link
+    demo = (f'<a href="{html.escape(sub["demo_url"])}">{html.escape(sub["demo_url"])}</a>'
+            if sub["demo_url"] else "<i>[demo video link to be added]</i>")
+    P.append(f"""
+<h2 class="pb">6. Demonstration Link</h2>
+<p>Screen-recorded demonstration of the running system (3–5 minutes):</p>
+<p style="font-size:12pt">{demo}</p>""")
+
+    # ================================================================ 7 source code
+    P.append(f"""
+<h2>7. Source Code</h2>
+<p>Repository: <a href="{REPO_URL}"><b>{REPO_URL}</b></a></p>
+<p>The complete source code of the system is also listed in Appendix A.</p>
+<h3>Project structure</h3>
+<pre>app.py                     Streamlit UI (student chat + staff review queue)
+cli.py                     Command-line interface
+assistant/config.py        Settings (models, chunking, retrieval parameters)
+assistant/llm.py           Ollama client (chat and embeddings)
+assistant/ingest.py        Extract, clean, chunk, add metadata, embed, persist
+assistant/vector_store.py  On-disk index files
+assistant/retrieval.py     Qdrant + BM25 hybrid search, fusion and reranking
+assistant/language.py      Language detection and translation
+assistant/agents.py        Five specialist agents
+assistant/coordinator.py   Admissions Coordinator Agent (end-to-end flow)
+assistant/validation.py    Answer validation and source attribution
+assistant/escalation.py    Human escalation queue
+knowledge_base/            Official admissions documents (.md, .pdf)
+eval/test_cases.json       Test cases
+eval/evaluate.py           Evaluation script
+tests/test_offline.py      Unit tests</pre>
+<h3>How to run</h3>
 <pre>ollama pull qwen2.5:3b
 ollama pull nomic-embed-text
 python3 -m venv .venv &amp;&amp; source .venv/bin/activate
 pip install -r requirements.txt
-python -m assistant.ingest            # build the knowledge-base index
-streamlit run app.py                  # web interface
-python cli.py "BBA ke liye eligibility kya hai?"   # command line
-python -m eval.evaluate               # evaluation
-python -m unittest discover tests     # unit tests (no Ollama needed)</pre>
-<h2>Appendix B. Project Structure</h2>
-<pre>app.py                  Streamlit UI (student chat + staff review queue)
-cli.py                  Command-line interface
-assistant/config.py     Settings (models, chunking, retrieval parameters)
-assistant/llm.py        Ollama client (chat and embeddings)
-assistant/ingest.py     Extract, clean, chunk, add metadata, embed, persist
-assistant/vector_store.py  On-disk index files
-assistant/retrieval.py  Qdrant + BM25 hybrid search, RRF fusion, reranking
-assistant/language.py   Language detection and translation
-assistant/agents.py     Five specialist agents
-assistant/coordinator.py  Admissions Coordinator Agent (end-to-end flow)
-assistant/validation.py Answer validation and source attribution
-assistant/escalation.py Human escalation queue
-knowledge_base/         Admissions documents (.md and .pdf)
-eval/test_cases.json    Test cases
-eval/evaluate.py        Evaluation script
-eval/results/           Evaluation results (JSON and Markdown)
-tests/test_offline.py   Unit tests</pre>
-<h2>Appendix C. Test Cases</h2>
-{table(["ID", "Lang.", "Question", "Expected agents", "Expected sources", "Key facts", "Expected"], tc_rows)}
-</body></html>""")
-    return "".join(parts)
+python -m assistant.ingest      # build the knowledge-base index
+streamlit run app.py            # web interface
+python -m eval.evaluate         # evaluation
+python -m unittest discover tests</pre>""")
+
+    # ================================================================ 8 references
+    ref_desc = {
+        "01_undergraduate_prospectus.md": "Undergraduate programs, eligibility criteria, merit formula, required documents",
+        "02_graduate_prospectus.md": "MS, MBA and PhD programs, eligibility, merit formula, research requirements",
+        "03_fee_structure.md": "Tuition, one-time charges, hostel and transport, installments, fines, refund policy",
+        "04_scholarships_financial_aid.md": "Merit and need-based scholarships, concessions, assistantships",
+        "05_admission_test_guidelines.md": "CUT-AT and CUT-GAT pattern, passing marks, dates, SAT option, test-day rules",
+        "06_academic_calendar.md": "Admissions schedule, merit lists, semester calendar",
+        "07_faqs_general_information.md": "How to apply, contacts, hostel, transport, transfers, reserved seats",
+        "08_admission_policies.pdf": "Age and gap policy, document verification, cancellation, deferment, conduct",
+    }
+    ref_items = "".join(
+        f"<li>Crescent University of Technology. <i>{html.escape(d['title'])}</i>. "
+        f"File <code>knowledge_base/{src}</code>. {ref_desc.get(src, '')}.</li>"
+        for src, d in docs.items())
+    P.append(f"""
+<h2 class="pb">8. References: Official Admissions Documents</h2>
+<p>The knowledge base consists of the following official admissions documents of <i>Crescent
+University of Technology (CUT)</i>. CUT is a fictional institution; these documents were prepared as
+realistic, internally consistent sample data for the prototype and can be replaced by a real
+university's documents without changing the code.</p>
+<ol>{ref_items}</ol>
+<h3>Software</h3>
+<ol>
+<li>Ollama – local model runtime. https://ollama.com</li>
+<li>Qwen 2.5 (3B) language model. https://ollama.com/library/qwen2.5</li>
+<li>Nomic Embed Text embedding model. https://ollama.com/library/nomic-embed-text</li>
+<li>Qdrant vector database. https://qdrant.tech</li>
+<li>Streamlit. https://streamlit.io</li>
+<li>pypdf. https://pypi.org/project/pypdf</li>
+</ol>""")
+
+    # ================================================================ 9 declaration
+    decl = (esc(sub["ai_declaration"]) if sub["ai_declaration"] else
+            "<i>[To be completed by the group: confirm that the work is your own and declare any AI "
+            "assistance used.]</i>")
+    P.append(f"""
+<h2>9. Responsible-AI Declaration</h2>
+<p>{decl}</p>
+<p style="margin-top:8mm">Signed: ________________________ &nbsp;&nbsp; Date: ______________</p>""")
+
+    # ================================================================ appendix A
+    P.append('<h2 class="pb">Appendix A. Source Code Listing</h2>'
+             f"<p>Core source files of the system. The same code is available at {REPO_URL}.</p>")
+    for f in CODE_FILES:
+        code = (ROOT / f).read_text(encoding="utf-8")
+        P.append(f'<h3 class="code-title">{f}</h3><pre class="code">{html.escape(code)}</pre>')
+    P.append("</body></html>")
+    return "".join(P)
 
 
 def analysis_section(S: dict, R: list[dict]) -> str:
-    """Short written analysis driven by the actual results."""
-    failures = []
-    for r in R:
-        issues = []
-        if not r["routing_ok"]:
-            issues.append(f"routed to {', '.join(r['agents'])}")
-        if r["retrieval"] is not None and not r["retrieval"]["hit"]:
-            issues.append("expected document not retrieved")
-        if r["fact_accuracy"] is not None and r["fact_accuracy"] < 1:
-            missing = sorted(set(r["facts_expected"]) - set(r["facts_found"]))
-            issues.append(f"missing fact(s): {', '.join(missing)}" if r["status"] == "answered"
-                          else f"not answered (status: {r['status'].replace('_', ' ')})")
-        if not r["behaviour_ok"] and r["fact_accuracy"] is None:
-            issues.append(f"unexpected status: {r['status'].replace('_', ' ')}")
-        if not r["output_language_ok"]:
-            issues.append("reply not in the user's language")
-        if issues:
-            failures.append([r["id"], html.escape(r["question"]) if r["language"] != "ur" else
-                             f'<span class="urdu">{html.escape(r["question"])}</span>', "; ".join(issues)])
-    out = "<h3>10.4 Analysis</h3>"
-    out += ("<p><b>Hallucinations.</b> "
-            f"{S['hallucinated_answers_on_refusal_cases']} of the questions that the documents cannot answer received an "
-            "invented answer, and "
-            f"{S['unsupported_numbers_in_shown_answers']} answers shown to students contained a number that does not appear in the "
-            f"sources. The validator blocked {S['drafts_blocked_by_validator']} draft answer(s) and sent them to staff "
-            "instead of showing them.</p>")
-    out += ("<p><b>Retrieval relevance.</b> The expected document was retrieved in "
-            f"{S['retrieval_hit_at_k']} of the answerable cases, with a mean reciprocal rank of {S['retrieval_mrr']}, "
-            "i.e. the relevant chunk is usually ranked first. Retrieval quality was the same for Urdu and Roman "
-            "Urdu questions because they are translated into English before searching.</p>")
-    out += ("<p><b>Language quality.</b> "
-            f"{S['output_language_match_non_english']} of the Urdu and Roman Urdu questions received their reply in the "
-            "correct language and script, and "
-            f"{S['translations_dropping_numbers']} translation(s) lost a figure. Manual review of the Urdu answers (Section 11) "
-            "shows that the facts are preserved but the phrasing of the small model is often unnatural; Roman "
-            "Urdu replies are more readable than Urdu-script replies.</p>")
-    if failures:
-        out += "<p><b>Cases with errors.</b> The following cases did not fully meet expectations:</p>"
-        out += table(["ID", "Question", "Problem"], failures)
-    else:
-        out += "<p>All cases met expectations.</p>"
+    imperfect = [(r, correctness(r)[1]) for r in R if not correctness(r)[0]]
+    out = "<h3>4.4 Analysis</h3>"
+    out += (f"<p><b>Accuracy.</b> {len(R) - len(imperfect)} of {len(R)} queries were handled correctly. The "
+            f"coordinator chose an expected agent in {S['routing_accuracy']} of cases, and answers contained "
+            f"{S['answer_fact_accuracy']} of the expected key facts on average.</p>")
+    out += (f"<p><b>Retrieval relevance.</b> The expected document was retrieved in {S['retrieval_hit_at_k']} of the "
+            f"cases that have one, with a mean reciprocal rank of {S['retrieval_mrr']}: the relevant chunk is "
+            "usually ranked first. Because Urdu and Roman Urdu questions are translated before searching, "
+            "retrieval worked equally well in all three languages.</p>")
+    out += (f"<p><b>Hallucinations.</b> {S['hallucinated_answers_on_refusal_cases']} invented answers were given to questions the "
+            f"documents cannot answer, and {S['unsupported_numbers_in_shown_answers']} shown answers contained a figure absent "
+            f"from the sources. The validator blocked {S['drafts_blocked_by_validator']} draft answer(s) and escalated them "
+            "to staff instead of showing them.</p>")
+    out += (f"<p><b>Language quality.</b> {S['output_language_match_non_english']} of Urdu and Roman Urdu queries were answered "
+            f"in the correct language and script, and {S['translations_dropping_numbers']} translation(s) lost a figure. Manual "
+            "review shows that the facts survive translation, Roman Urdu answers read naturally, and Urdu-script "
+            "answers are understandable but often awkwardly phrased by the small model.</p>")
+    if imperfect:
+        out += "<p><b>Queries not fully correct:</b></p>" + table(
+            ["ID", "Question", "Result"],
+            [[r["id"], f'<span class="urdu">{html.escape(r["question"])}</span>' if r["language"] == "ur"
+              else html.escape(r["question"]), why] for r, why in imperfect])
     return out
 
 
 def main() -> None:
     data = json.loads(RESULTS.read_text(encoding="utf-8"))
-    html_path = REPORT_DIR / "Technical_Report.html"
+    html_path = REPORT_DIR / "report.html"
     html_path.write_text(build_html(data), encoding="utf-8")
-    pdf_path = REPORT_DIR / "Technical_Report.pdf"
+    pdf_path = REPORT_DIR / output_name()
     subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
                     f"--print-to-pdf={pdf_path}", html_path.as_uri()],
                    check=True, capture_output=True, timeout=180)

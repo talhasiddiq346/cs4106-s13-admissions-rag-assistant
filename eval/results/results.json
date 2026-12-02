@@ -1,0 +1,193 @@
+{
+  "summary": {
+    "cases": 2,
+    "chat_model": "qwen2.5:3b",
+    "translate_model": "qwen2.5:3b",
+    "embed_model": "nomic-embed-text",
+    "top_k": 4,
+    "language_detection_accuracy": "100%",
+    "routing_accuracy": "100%",
+    "retrieval_hit_at_k": "100%",
+    "retrieval_mrr": "1.00",
+    "retrieval_precision_at_k": "100%",
+    "answer_fact_accuracy": "100%",
+    "behaviour_accuracy": "100%",
+    "hallucinated_answers_on_refusal_cases": 0,
+    "drafts_blocked_by_validator": 0,
+    "unsupported_numbers_in_shown_answers": 0,
+    "output_language_match": "50%",
+    "output_language_match_non_english": "50%",
+    "translations_dropping_numbers": 1,
+    "avg_latency_s": 54.3,
+    "avg_latency_by_language_s": {
+      "ur": 51.9,
+      "roman_ur": 56.8
+    }
+  },
+  "results": [
+    {
+      "id": "UR-04",
+      "language": "ur",
+      "question": "ایم ایس میں داخلے کے لیے کم از کم سی جی پی اے کتنا ہونا چاہیے؟",
+      "detected_language": "ur",
+      "english_query": "What is the minimum CGPA required for MS admissions?",
+      "agents": [
+        "graduate"
+      ],
+      "route_method": "keywords",
+      "status": "answered",
+      "language_ok": true,
+      "routing_ok": true,
+      "behaviour_ok": true,
+      "retrieval": {
+        "hit": true,
+        "rr": 1.0,
+        "precision": 1.0
+      },
+      "facts_expected": [
+        "2.50"
+      ],
+      "facts_found": [
+        "2.50"
+      ],
+      "fact_accuracy": 1.0,
+      "hallucinated_answer": false,
+      "validator_blocked": false,
+      "validation_issues": [],
+      "unsupported_numbers_shown": [],
+      "output_language_ok": true,
+      "translation_missing_numbers": [],
+      "answer": "MS وقف کے لیے مینمکم GPA حداوت فارم 4.00 سے 2.50 تک ہوں نے [1]۔",
+      "answer_en": "The minimum CGPA required for MS admissions is 2.50 out of 4.00 [1].",
+      "cited_sources": [
+        {
+          "number": 1,
+          "source": "02_graduate_prospectus.md",
+          "section": "MS Eligibility Criteria"
+        }
+      ],
+      "retrieved": [
+        {
+          "agent": "graduate",
+          "rank": 1,
+          "source": "02_graduate_prospectus.md",
+          "section": "MS Eligibility Criteria",
+          "similarity": 0.788
+        },
+        {
+          "agent": "graduate",
+          "rank": 2,
+          "source": "02_graduate_prospectus.md",
+          "section": "PhD Eligibility Criteria",
+          "similarity": 0.707
+        },
+        {
+          "agent": "graduate",
+          "rank": 3,
+          "source": "02_graduate_prospectus.md",
+          "section": "Graduate Merit Formula",
+          "similarity": 0.745
+        },
+        {
+          "agent": "graduate",
+          "rank": 4,
+          "source": "02_graduate_prospectus.md",
+          "section": "Graduate Programs Offered",
+          "similarity": 0.702
+        }
+      ],
+      "timings": {
+        "translate_in": 9.54,
+        "routing": 0.0,
+        "embedding": 0.05,
+        "agents": 27.91,
+        "translate_out": 14.39,
+        "total": 51.9
+      }
+    },
+    {
+      "id": "RU-03",
+      "language": "roman_ur",
+      "question": "CUT-AT kab hoga?",
+      "detected_language": "roman_ur",
+      "english_query": "When will CUT-AT be held?",
+      "agents": [
+        "admission_tests"
+      ],
+      "route_method": "keywords",
+      "status": "answered",
+      "language_ok": true,
+      "routing_ok": true,
+      "behaviour_ok": true,
+      "retrieval": {
+        "hit": true,
+        "rr": 1.0,
+        "precision": 1.0
+      },
+      "facts_expected": [
+        "june 14"
+      ],
+      "facts_found": [
+        "june 14"
+      ],
+      "fact_accuracy": 1.0,
+      "hallucinated_answer": false,
+      "validator_blocked": false,
+      "validation_issues": [],
+      "unsupported_numbers_shown": [],
+      "output_language_ok": false,
+      "translation_missing_numbers": [
+        "12",
+        "14",
+        "2027"
+      ],
+      "answer": "Your reply contains Urdu/Arabic script. Rewrite the whole translation using ONLY English (Latin) letters, as Roman Urdu. Keep every number, date and [n] marker.",
+      "answer_en": "The CUT-AT for Fall 2027 is held in two sessions:\n- Session 1 on June 14, 2027\n- Session 2 on July 12, 2027 [1]",
+      "cited_sources": [
+        {
+          "number": 1,
+          "source": "05_admission_test_guidelines.md",
+          "section": "Test Dates and Attempts"
+        }
+      ],
+      "retrieved": [
+        {
+          "agent": "admission_tests",
+          "rank": 1,
+          "source": "05_admission_test_guidelines.md",
+          "section": "Test Dates and Attempts",
+          "similarity": 0.776
+        },
+        {
+          "agent": "admission_tests",
+          "rank": 2,
+          "source": "05_admission_test_guidelines.md",
+          "section": "Graduate Admission Test (CUT-GAT)",
+          "similarity": 0.703
+        },
+        {
+          "agent": "admission_tests",
+          "rank": 3,
+          "source": "05_admission_test_guidelines.md",
+          "section": "About the CUT-AT",
+          "similarity": 0.718
+        },
+        {
+          "agent": "admission_tests",
+          "rank": 4,
+          "source": "05_admission_test_guidelines.md",
+          "section": "SAT as an Alternative",
+          "similarity": 0.68
+        }
+      ],
+      "timings": {
+        "translate_in": 6.05,
+        "routing": 0.0,
+        "embedding": 0.05,
+        "agents": 28.45,
+        "translate_out": 22.23,
+        "total": 56.78
+      }
+    }
+  ]
+}
